@@ -46,21 +46,23 @@ export function RootNavigator() {
     <ActivityIndicator color={palette.primary} accessibilityLabel="Restoring session" /></View>;
 
   const guider = session?.account.permissions.includes("routes.submit");
+  const verificationRequired = session?.access.state === "verification_required";
+  const entryScreen = session?.access.search_allowed ? "JourneySearch" : verificationRequired ? "ContactVerification" : "Subscription";
   const updateActive = () => setActive(navigation.getCurrentRoute()?.name ?? "JourneySearch");
   const bottomVisible = Boolean(session?.access.search_allowed) && ["JourneySearch", "Routes", "Subscription", "Profile"].includes(active);
   const profileOptions = {
     title: am ? "መለያ" : "Account",
-    headerLeft: () => <ProfileBackButton enabled={navigation.canGoBack() || Boolean(session?.access.search_allowed)} onPress={() => {
+    headerLeft: () => <ProfileBackButton onPress={() => {
       if (navigation.canGoBack()) navigation.goBack();
-      else if (session?.access.search_allowed) navigation.navigate("JourneySearch");
+      else navigation.reset({ index: 0, routes: [{ name: entryScreen }] });
     }} />,
   };
   return <NavigationContainer ref={navigation} onReady={updateActive} onStateChange={updateActive} theme={theme}>
     <StatusBar barStyle={theme.dark ? "light-content" : "dark-content"} />
     <View style={{ flex: 1 }}><Stack.Navigator screenOptions={{ headerShadowVisible: false, headerBackButtonDisplayMode: "minimal", animation: reducedMotion ? "none" : "slide_from_right", headerStyle: { backgroundColor: palette.background }, headerTintColor: palette.foreground }}>
-    {!session ? <Stack.Screen name="SignIn" component={AccountEntry} options={{ headerShown: false }} /> : <>
+    {!session ? <Stack.Screen name="SignIn" component={AccountEntry} options={{ headerShown: false }} /> : <Stack.Group navigationKey={`${session.account.id}:${entryScreen}`}>
       {!session.access.search_allowed && session.access.state === "subscription_required" && <Stack.Screen name="Subscription" component={Subscription} />}
-      {session.access.state === "verification_required" && <Stack.Screen name="Profile" component={Profile} options={profileOptions} />}
+      {verificationRequired && <Stack.Screen name="ContactVerification" component={ContactVerification} options={{ title: am ? "የመለያ ማረጋገጫ" : "Email & phone" }} />}
       {session.access.search_allowed && <>
       <Stack.Screen name="JourneySearch" component={JourneySearch} options={{ title: "Travide", headerShown: false }} />
       <Stack.Screen name="DestinationSearch" component={DestinationSearch} options={{ headerShown: false, presentation: "card" }} />
@@ -74,14 +76,14 @@ export function RootNavigator() {
       <Stack.Screen name="Reviews" component={Reviews} />
       <Stack.Screen name="Subscription" component={Subscription} />
       </>}
-      {session.access.state !== "verification_required" && <Stack.Screen name="Profile" component={Profile} options={profileOptions} />}
+      <Stack.Screen name="Profile" component={Profile} options={profileOptions} />
       <Stack.Screen name="PersonalDetails" component={PersonalDetails} options={{ title: am ? "የግል መረጃ" : "Personal details" }} />
-      <Stack.Screen name="ContactVerification" component={ContactVerification} options={{ title: am ? "የመለያ ማረጋገጫ" : "Email & phone" }} />
+      {!verificationRequired && <Stack.Screen name="ContactVerification" component={ContactVerification} options={{ title: am ? "የመለያ ማረጋገጫ" : "Email & phone" }} />}
       <Stack.Screen name="AppearanceSettings" component={AppearanceSettings} options={{ title: am ? "ገጽታ እና ቋንቋ" : "Appearance & language" }} />
       <Stack.Screen name="ChangePassword" component={ChangePassword} options={{ title: am ? "የይለፍ ቃል ቀይር" : "Change password" }} />
       <Stack.Screen name="LinkedAccounts" component={LinkedAccounts} options={{ title: am ? "የተገናኙ መለያዎች" : "Sign-in methods" }} />
       <Stack.Screen name="AccountSettings" component={AccountSettings} options={{ title: am ? "የመለያ ቅንብሮች" : "Manage account" }} />
-    </>}
+    </Stack.Group>}
   </Stack.Navigator>
     {bottomVisible && <BottomNavigation active={active} navigate={(screen) => {
       if (screen === "JourneySearch" || screen === "Routes" || screen === "Subscription" || screen === "Profile") navigation.navigate(screen);

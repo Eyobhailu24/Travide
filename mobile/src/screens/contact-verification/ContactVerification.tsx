@@ -1,13 +1,19 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { usePalette } from "../../styles/theme";
 import { useStrings } from "../../i18n/strings";
 import { useContactVerification } from "./hooks/use-contact-verification";
+import type { RootStack } from "../../navigation/route-types";
+import { useSession } from "../../session/session-provider";
 
 export function ContactVerification() {
   const p = usePalette();
   const am = useStrings().locale === "am";
   const form = useContactVerification();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStack>>();
+  const verificationRequired = useSession().session?.access.state === "verification_required";
   const field = { minHeight: 54, borderRadius: 15, padding: 15, backgroundColor: p.background, color: p.foreground, fontSize: 16 };
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 22, gap: 19 }}>
@@ -42,6 +48,10 @@ export function ContactVerification() {
       })}
       {form.error && <Text accessibilityRole="alert" style={{ color: p.error }}>{form.error}</Text>}
       {form.message && <Text accessibilityLiveRegion="polite" style={{ color: p.muted }}>{form.message}</Text>}
+      {verificationRequired && <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Profile")}
+        style={{ minHeight: 48, alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ color: p.foreground, fontWeight: "600" }}>{am ? "የመለያ ቅንብሮች" : "Account settings"}</Text>
+      </Pressable>}
     </ScrollView>
   </KeyboardAvoidingView>;
 }
