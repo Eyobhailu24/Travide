@@ -77,11 +77,6 @@ button, a { touch-action: manipulation; }
 .admin-page [data-slot=card] { border-radius: 18px; box-shadow: none; }
 .admin-page input, .admin-page select { min-height: 40px; }
 .admin-page table td { padding-block: 16px; }
-.rider-page input { min-height: 52px; border-radius: 15px; background: var(--card); }
-.rider-page [data-slot=card] { border-radius: 24px; box-shadow: none; }
-.rider-page [data-slot=card-title] { font-size: 1.65rem; letter-spacing: -.04em; }
-.rider-page button { transition: background-color 150ms, transform 150ms; }
-.rider-page button:active { transform: scale(.985); }
 
 .route-preview {
   background-color: var(--accent);

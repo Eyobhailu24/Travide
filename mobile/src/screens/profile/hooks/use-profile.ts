@@ -16,8 +16,8 @@ export function useProfile() {
   useEffect(() => { void load(); }, [load]);
   async function action(run: () => Promise<void>, done: string) {
     setBusy(true); setError(""); setMessage("");
-    try { await run(); setMessage(done); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : "Try again."); }
+    try { await run(); setMessage(done); return true; }
+    catch (failure) { setError(failure instanceof Error ? failure.message : "Try again."); return false; }
     finally { setBusy(false); }
   }
   const accountPath = "/accounts/me";

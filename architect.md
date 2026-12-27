@@ -8,14 +8,14 @@ Travide helps residents and newcomers in Addis Ababa find where to catch a share
 - **Languages:** Amharic and English for the passenger app and public landing page. Keep local names, alternate spellings, and transliterations searchable. Store operating windows in Addis Ababa local time and label estimates clearly.
 - **Transport:** A bus boards and drops off only at designated stops, including intermediate stops. A minibus can use terminals and approved roadside points or sections where stopping is allowed. Show the direction and side of the road. Boarding depends on available space.
 - **Experience:** Lead with `Where to?`, current location with manual origin entry as a fallback, and a map with a short results list. Use the supplied screenshots as interaction references and give Travide its own light and dark visual identity. Place clearly labeled, admin-uploaded local sponsor ads at the bottom of the passenger home screen.
-- **iPhone fallback:** If testing shows that passengers cannot download the native app through an Ethiopian App Store account, release an installable passenger web app while native iOS development continues.
+- **Website scope:** Publish an app information and download landing page, the protected admin portal, and the app's privacy and subscription terms. Passengers use the Android or iOS app.
 
 ## 2. Stack and application boundaries
 
 | Application | Stack | Responsibility |
 | --- | --- | --- |
 | `backend/` | FastAPI, Python, Pydantic, SQLAlchemy, Alembic, Neon PostgreSQL, PostGIS, Cloudflare R2 | API, identity, permissions, versions and approval, journey planning, media, billing, and administration. |
-| `website/` | Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui, TanStack React Query | Animated landing page, protected admin portal, and installable passenger web fallback. |
+| `website/` | Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui, TanStack React Query | Animated app landing page, download links, privacy and subscription terms, and protected admin portal. |
 | `mobile/` | React Native, Expo, TypeScript, React Navigation, `react-native-maps` with Google Maps on Android and iOS | Passenger and guider workflows. |
 
 Exactly three application folders. Each owns its dependencies, lockfile, configuration, build and deployment. There is no shared package, root package workspace, cross-application source import, or global frontend components or hooks folder. Each frontend may independently generate types or its own client from the backend's OpenAPI contract. Share published data and configuration through APIs, not source files.
@@ -29,7 +29,7 @@ FastAPI exposes versioned REST/JSON to both frontends and uses async gRPC for it
 - **Permission model:** Adapt the reference project at `C:\Users\eyoba\Documents\WEB PROJECTS\e-scholar\backend`. Use a permission catalog, protected built-in roles, custom roles, reusable role templates, multi-role assignment and revocation, server-side permission checks, and audit records. Start with Passenger, Guider, and Admin. Reviewer is a permission set an admin can grant. Separate submission, reviewing, publishing, role definition, role assignment, billing, ads, and appearance. Prevent self-escalation and removal of the last active admin.
 - **Trial and paywall:** Grant one seven-day trial when signup completes. Ask for payment after expiry, with no charge at trial end. Expired passengers go directly to the subscription screen when entering protected passenger features. FastAPI rejects search and other gated journey requests even if called directly. Keep account, billing, and sign-out controls accessible from the paywall.
 - **Subscription:** Default to **100 ETB/month**. If a native store cannot offer exactly that price, an authorized admin can approve the closest supported price for that store. Display the actual storefront amount before purchase. Use the platform-approved checkout, verify purchases server-side, restore access, and reconcile renewals, refunds, cancellations, and expirations through provider events. Keep plan settings, provider transactions, and app access grants separate. Applying the trial across devices does not depend on installing a new copy of the app.
-- **Release checks:** Validate actual store availability, merchant eligibility, product price, purchase, and restore using the intended publisher accounts and representative Addis passenger accounts. Apple’s public availability list omits Ethiopia, so the web fallback remains part of the plan until local download access is confirmed. Confirm web payment provider eligibility separately if the fallback is activated. Display the selected price and terms in the applicable checkout.
+- **Release checks:** Validate actual store availability, merchant eligibility, product price, purchase, and restore using the intended publisher accounts and representative Addis passenger accounts. Confirm native distribution for the intended passenger accounts and display the selected price and terms in the applicable app store checkout.
 
 ## 4. Transit data, fieldwork, and journey search
 
@@ -96,7 +96,7 @@ Use **TanStack React Query (`@tanstack/react-query`)** for API-backed reads and 
 
 Give admins versioned appearance presets with preview, colors, activation schedules, seasonal effects such as snow or falling leaves, and rollback. Ship supported effects in the clients and publish configuration through FastAPI. Support bilingual local sponsor creatives with placement, scheduling, and hide controls.
 
-If the iPhone fallback is needed, put the installable web experience under its own passenger routes and provide the core search, subscription, and profile flows. A service worker may cache public shell assets. Private API responses and location history must stay out of the service worker cache.
+The landing page explains mobile journey search and links to configured Android and iOS listings. It reads published appearance and plan information through dedicated public GET endpoints. The staff portal uses its authenticated API proxy.
 
 ### Mobile
 
@@ -160,10 +160,7 @@ Travide/
 │       │   │   ├── submissions/[submissionId]/{page.tsx,_components/,_hooks/}
 │       │   │   ├── {users,roles,terminals,reviews,subscriptions}/
 │       │   │   └── {sponsor-ads,appearance}/
-│       │   └── (passenger-web)/ride/
-│       │       ├── {layout.tsx,page.tsx,_components/,_hooks/}
-│       │       ├── manifest.webmanifest/route.ts
-│       │       └── {search,journey,subscription,profile}/
+│       │   └── api/{public,session,staff}/
 │       ├── api/
 │       └── i18n/{am.json,en.json}
 └── mobile/
@@ -190,7 +187,7 @@ Keep each website page's shadcn files and their UI dependencies in that route or
 
 ## 8. Delivery sequence and verification
 
-The implementation includes passenger accounts and contact verification, entitlement checks, native and web billing adapters, guider route and standalone terminal submissions, reviewer approval, direct and multi-transfer search, reviews and reports, staff controls, coverage sign-off, and an installable passenger website. Real credentials and approved storefront products are required for live delivery and purchases. The [release handoff](#10-release-handoff) separates what can be run locally from the launch checks still owed. The milestone descriptions remain the acceptance criteria for a citywide release.
+The implementation includes passenger accounts and contact verification, entitlement checks, native billing adapters, guider route and standalone terminal submissions, reviewer approval, direct and multi-transfer search, reviews and reports, staff controls, coverage sign-off, and the public app landing page. Real credentials and approved storefront products are required for live delivery and purchases. The [release handoff](#10-release-handoff) separates what can be run locally from the launch checks still owed. The milestone descriptions remain the acceptance criteria for a citywide release.
 
 Routine edits and executions do not trigger test suites. Use focused inspection while implementing. Run tests only when explicitly requested or as part of a separately scheduled release check. Documentation edits need only document verification.
 
@@ -216,12 +213,13 @@ In `mobile/`, copy `.env.example` to `.env`, set `EXPO_PUBLIC_API_URL` to the ba
 
 ### Passenger and staff appearance
 
-- Mobile and web define their own white and charcoal palettes with the same blue location colors and semantic roles. System, Light and Dark are saved per device or browser. The public website, passenger web app and staff portal use the same web theme.
-- The passenger flow opens on destination search, collects a starting point and destination, then shows Google Maps with journey options and the selected itinerary. Phone layouts place the results below the map. The web layout shows the map alongside results on wider screens. Taxi and bus options show boarding points, transfers, reported hours and fares when available.
-- Set `GOOGLE_MAPS_BROWSER_KEY` in the website server environment to enable the passenger journey map. Restrict it to website referrers and the Maps JavaScript API. Native Maps keys belong in the mobile environment, and backend Places and Routes keys stay server-side. The written itinerary works when map rendering is unavailable.
+- Mobile and web define their own white and charcoal palettes with the same blue location colors and semantic roles. System, Light and Dark are saved per device or browser. The app landing page and staff portal use the same web theme.
+- The passenger flow opens on destination search, collects a starting point and destination, then shows Google Maps with journey options and the selected itinerary. The phone results screen displays an expandable journey sheet over the map. Taxi and bus options show boarding points, transfers, reported hours and fares when available.
+- Native Maps keys belong in the mobile environment, and backend Places and Routes keys stay server-side. The mobile written itinerary works when map rendering is unavailable.
 - The appearance editor previews both modes and seasonal effects. Published accents apply when they provide readable contrast against the mode's surface. Location and route colors remain legible and stable. Seasonal effects respect reduced motion.
 - The mobile home, destination search, and journey results use separate native navigation screens. Persistent Home, Routes, My pass, and Account navigation appears on the main passenger screens. Recent destinations are saved per account on the device. Results use a map with an expandable journey sheet and retain the verified boarding and fare information.
-- The public landing page and passenger screens use original Addis transit and vehicle artwork. Default controls are monochrome with blue location indicators. The admin workspace follows the owner's Schoaid navigation conventions with a sidebar, permission-aware destinations, live review summaries, and subcity coverage. Dashboard counts come from the API.
+- Account settings open dedicated native screens for personal details, email and phone verification, appearance and language, password changes, linked sign-in methods, and account management. Each screen has its own form state and back navigation. The account overview provides a back action when there is a previous screen or journey access allows returning home.
+- The public landing page and mobile passenger screens use original Addis transit and vehicle artwork. Default controls are monochrome with blue location indicators. The admin workspace follows the owner's Schoaid navigation conventions with a sidebar, permission-aware destinations, live review summaries, and subcity coverage. Dashboard counts come from the API.
 
 ### Running journey search locally
 
@@ -251,7 +249,7 @@ In `mobile/`, copy `.env.example` to `.env`, set `EXPO_PUBLIC_API_URL` to the ba
 ### Milestone 3 — Implement the trial and paid access
 
 - Start one seven-day trial at completed signup. Store trial and subscription access separately from roles and provider records. Check the entitlement on the backend for passenger journey search and other gated transport views. On expiry, send the passenger to the subscription page. Preserve access to account, billing, support, and sign-out controls from that page.
-- Set the default to **100 ETB/month**. Verify publishing and merchant accounts, storefront availability, and supported price points early. Where the exact price is unavailable, let authorized staff approve the closest storefront-supported price and show the real amount before payment. Finalize web checkout only for a supported web distribution path.
+- Set the default to **100 ETB/month**. Verify publishing and merchant accounts, storefront availability, and supported price points early. Where the exact price is unavailable, let authorized staff approve the closest storefront-supported price and show the real amount before payment. The mobile checkout follows the approved native storefront flow.
 - Implement platform-appropriate checkout, receipt or purchase verification, restore, access across devices, and an auditable subscription history. Process renewals, cancellations, refunds, and duplicate or out-of-order events safely. Give staff a view of plan settings and payment status. Design the purchase and restore flow around one Travide account to avoid duplicate subscriptions.
 
 **Done when** a newly verified passenger can search during the trial, is redirected and blocked at the API after expiry, and regains access after a verified sandbox purchase or restore. Repeated event delivery cannot duplicate an entitlement.
@@ -261,14 +259,14 @@ In `mobile/`, copy `.env.example` to `.env`, set `EXPO_PUBLIC_API_URL` to the ba
 - Complete the bilingual Amharic and English experience, light and dark modes, location and search states, route details, and the subscription experience. Verify local names and translations with people familiar with Addis routes. Keep the home screen focused on **Where to?**, useful transport information, and the sponsor area.
 - Add route and terminal ratings, written notes, user edit and withdrawal, issue reports, and the staff moderation queue. Turn reports of changed fares, hours, or pickup points into guider rechecks. Passenger feedback never updates published transit records directly.
 - Build sponsor-ad CRUD and scheduling for admin-uploaded local ads, as well as versioned appearance controls with color palettes, seasonal effects, preview, scheduling, and rollback. Apps consume the published configuration. Respect device reduced-motion settings.
-- Replace the website root redirect with the public landing page, an animated journey example, and the appropriate access or download links. Keep `/admin/sign-in` separate. Use shadcn/ui, route-owned components and hooks, and TanStack React Query for website API calls. Prepare installable passenger web routes if local iPhone storefront access is unavailable.
+- Replace the website root redirect with the public landing page, an animated journey example, and the appropriate access or download links. Keep `/admin/sign-in` separate. Use shadcn/ui, route-owned components and hooks, and TanStack React Query for website API calls. Publish app download links as each native listing becomes available.
 
 **Done when** both languages and themes work through the passenger flow, admins can moderate feedback and remotely publish sponsor ads and appearance settings, and the landing page directs passengers to a verified download or web access path.
 
 ### Milestone 5 — Release across Addis Ababa
 
 - Deploy production migrations and apps with backups and a verified restore procedure, secure credentials, privacy-safe logs, limits on expensive provider calls, service monitoring, and clear incident and rollback steps. Document who handles reviews, reports, coverage gaps, payment support, and provider outages after launch.
-- Use a scheduled release check for Android and iOS, Amharic and English, accessibility, local account download, real-route search, trial expiry, mobile purchases and restoration, and behavior during a Maps or billing outage. If needed, validate installation and checkout on the iPhone web fallback. Continue native iOS development regardless of whether the fallback is needed locally.
+- Use a scheduled release check for Android and iOS, Amharic and English, accessibility, local account download, real-route search, trial expiry, mobile purchases and restoration, and behavior during a Maps or billing outage. Validate native iPhone installation and storefront checkout using the intended passenger accounts.
 - Review the coverage dashboard with the admin. Resolve launch-blocking route gaps and unverified entries. Confirm store approvals, final subscription pricing, and the local iPhone distribution decision. The admin approves the public release after the coverage and release checks.
 
 **Done when** people in Addis have a verified local access path, can discover reviewed journeys in both languages, and the team can operate route updates, payments, and support after launch.
@@ -279,7 +277,7 @@ In `mobile/`, copy `.env.example` to `.env`, set `EXPO_PUBLIC_API_URL` to the ba
 
 ### What is available locally
 
-- The public site is at `/`. The passenger web app is at `/ride`. The admin entry is at `/admin/sign-in`, with coverage, terminals, users, roles, templates, reports, sponsors, appearance, billing, and audit under `/admin/manage`.
+- The app landing page is at `/`. The admin entry is at `/admin/sign-in`, with coverage, terminals, users, roles, templates, reports, sponsors, appearance, billing, and audit under `/admin/manage`.
 - Guiders can capture a route or submit a standalone terminal. Published records are available to eligible passengers after approval. Use the terminal submission tab to review or archive a standalone terminal and the boarding directory to manage aliases.
 - Signup, trial eligibility, payment verification, and access gating are handled by the backend. Local verification uses the development delivery file. Real checkout and store restoration require configured payment accounts and products.
 - Use `alembic upgrade head` to apply the migrations through `0005`. The website has a standalone Next.js Docker build and the mobile app has EAS development, preview, and production profiles. A JavaScript bundle check does not build or sign a native app.
@@ -288,9 +286,9 @@ In `mobile/`, copy `.env.example` to `.env`, set `EXPO_PUBLIC_API_URL` to the ba
 
 1. **Backend.** Configure staging and production separately with `APP_ENV=production`, HTTPS `PUBLIC_API_ORIGIN` and `WEBSITE_ORIGIN`, a Neon connection, a private R2 bucket, and a randomly generated verification secret. For staging use sandbox store accounts and a staging database. Run migrations as a release job and use `python -m app.commands.bootstrap_admin` to initialize an empty environment. Keep the local seed command and its credentials out of production. Log requests without OAuth query strings or precise passenger locations. Use `/health` for liveness and `/ready` for the database readiness check.
 2. **Identity.** Set SMTP STARTTLS and Twilio Verify settings, and confirm that messages arrive at representative Addis numbers and email providers. Register the exact provider callback for each configured sign-in method at `PUBLIC_API_ORIGIN/api/v1/social/{provider}/callback`. Configure the Apple sign-in service and key where required for iOS. Staging should prove an admin can complete the email confirmation and a passenger cannot reach search before both contact channels are verified.
-3. **Maps and website.** Configure restricted Google Places and Routes credentials for the backend and separate Maps keys bound to the approved Android and iOS app identifiers. Set website `BACKEND_URL`, `WEBSITE_ORIGIN`, `PUBLIC_API_ORIGIN`, and `SUPPORT_EMAIL`. Add Android and iOS listing links only after the listing and download paths are verified. Confirm the website service worker and icons are served over HTTPS. Review the privacy and subscription copy against the actual operator and support details before release.
+3. **Maps and website.** Configure restricted Google Places and Routes credentials for the backend and separate Maps keys bound to the approved Android and iOS app identifiers. Set website `BACKEND_URL`, `WEBSITE_ORIGIN`, `PUBLIC_API_ORIGIN`, and `SUPPORT_EMAIL`. Add Android and iOS listing links only after the listing and download paths are verified. Serve the website and app download links over HTTPS. Review the privacy and subscription copy against the actual operator and support details before release.
 4. **Billing.** Set approved store product IDs and price labels in admin billing. On Android, provide secured Google Application Default Credentials with publisher access and configure authenticated Play Pub/Sub notifications at `/api/v1/billing/notifications/google`. On iOS, configure the App Store key, bundle identifier, Apple app ID and root certificates, environment, and signed notifications at `/api/v1/billing/notifications/apple`. Configure Chapa and its callback reachability for the web only if the fallback checkout is approved. Confirm the real amount before buying. Verify a sandbox purchase, restore, access after trial expiry, an entitlement renewal, and a refund or revocation for each enabled provider.
-5. **Operations.** Deploy the backend and website behind HTTPS, use the platform secret store, and set ingress limits for sign-in, verification, and expensive Maps calls before scaling. Set alerts for API readiness, delivery or payment failures, route search, and provider quota. Take a database backup before release migration, rehearse recovery on staging, and retain prior deploy artifacts for rollback. Configure and sign release builds in EAS with the organization's actual package and bundle IDs. Test native installs on Android and iOS. If local iPhone distribution is unavailable, validate Add to Home Screen, route discovery, and approved checkout on the iPhone web app.
+5. **Operations.** Deploy the backend and website behind HTTPS, use the platform secret store, and set ingress limits for sign-in, verification, and expensive Maps calls before scaling. Set alerts for API readiness, delivery or payment failures, route search, and provider quota. Take a database backup before release migration, rehearse recovery on staging, and retain prior deploy artifacts for rollback. Configure and sign release builds in EAS with the organization's actual package and bundle IDs. Test native installs on Android and iOS. Confirm native iPhone distribution before launch.
 
 ### External release gates
 
@@ -301,5 +299,5 @@ Provider credentials and account approval, native device walkthroughs, Addis rou
 - [Addis Ababa minibus taxi research](https://pmc.ncbi.nlm.nih.gov/articles/PMC10658377/) and [DigitalTransport4Africa dataset and license](https://gitlab.com/digitaltransport/data/africa/addis-ababa/-/blob/master/Addis%20Ababa%20GTFS_2023/README.md).
 - [Google Routes Python client](https://googleapis.dev/python/routing/latest/routing_v2/routes.html), [gRPC matrix streaming](https://developers.google.com/maps/documentation/routes/compute_route_matrix), [billing](https://developers.google.com/maps/documentation/routes/usage-and-billing), and [data policies](https://developers.google.com/maps/documentation/routes/policies).
 - [Neon PostGIS](https://neon.com/docs/extensions/postgis), [Cloudflare R2 uploads](https://developers.cloudflare.com/r2/objects/upload-objects/), and [HTTP Problem Details](https://www.rfc-editor.org/rfc/rfc9457).
-- [Next.js project structure](https://nextjs.org/docs/app/getting-started/project-structure), [shadcn CLI](https://ui.shadcn.com/docs/cli), [TanStack React Query pagination](https://tanstack.com/query/latest/docs/framework/react/guides/paginated-queries), and [Next.js PWA guide](https://nextjs.org/docs/app/guides/progressive-web-apps).
+- [Next.js project structure](https://nextjs.org/docs/app/getting-started/project-structure), [shadcn CLI](https://ui.shadcn.com/docs/cli), [TanStack React Query pagination](https://tanstack.com/query/latest/docs/framework/react/guides/paginated-queries).
 - [Apple storefront availability](https://support.apple.com/en-us/118205), [Apple review guidelines](https://developer.apple.com/app-store/review/guidelines/), [Google Play merchant eligibility](https://support.google.com/googleplay/android-developer/answer/9306917?hl=en), and [Google Play billing policy](https://support.google.com/googleplay/android-developer/answer/10281818?hl=en).

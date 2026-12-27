@@ -3,12 +3,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, BookOpen, ClipboardList, CreditCard, Footprints, LayoutDashboard, LogOut, MapPin, Menu, Paintbrush, PanelLeftClose, Radio, ShieldCheck, Users, X } from "lucide-react";
-import { Dialog } from "radix-ui";
 import Link from "next/link";
 import type { Account } from "@/api/contracts";
 import { ThemeControl } from "@/app/_components/theme-control";
 import { useSignOut } from "../_hooks/use-sign-out";
 import { Button } from "./ui/button";
+import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
 
 const links = [
   { href: "/admin", label: "Overview", Icon: LayoutDashboard, permission: "staff.enter", group: "Workspace" },
@@ -48,16 +48,13 @@ export function StaffHeader({ account, children }: { account: Account; children:
     </>;
   return <div className="admin-page min-h-dvh bg-card">
     <aside className="fixed inset-y-0 start-0 z-40 hidden w-64 flex-col border-e border-border bg-background lg:flex">{sidebar}</aside>
-    <Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Portal>
-      <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
-      <Dialog.Content aria-describedby={undefined} className="fixed inset-y-0 start-0 z-50 flex w-64 flex-col border-e border-border bg-background shadow-xl">
-        <Dialog.Title className="sr-only">Admin navigation</Dialog.Title>{sidebar}
-      </Dialog.Content>
-    </Dialog.Portal></Dialog.Root>
+    <Sheet open={open} onOpenChange={setOpen}><SheetContent aria-describedby={undefined}>
+      <SheetTitle className="sr-only">Admin navigation</SheetTitle>{sidebar}
+    </SheetContent></Sheet>
     <div className="lg:ps-64">
       <header className="sticky top-0 z-30 flex min-h-18 items-center justify-between gap-4 border-b border-border bg-background/95 px-5 backdrop-blur lg:px-8">
         <div className="flex items-center gap-3"><Button size="icon" variant="ghost" aria-label="Open navigation" className="lg:hidden" onClick={() => setOpen(true)}><Menu /></Button><PanelLeftClose size={17} className="hidden text-muted-foreground lg:block" /><span className="text-sm text-muted-foreground">Workspace</span><span className="text-muted-foreground">/</span><span className="text-sm font-medium">{title}</span></div>
-        <div className="flex items-center gap-3"><Button asChild size="sm" variant="ghost" className="hidden sm:inline-flex"><Link href="/ride">Open passenger app<ArrowUpRight size={15} /></Link></Button><ThemeControl /></div>
+        <div className="flex items-center gap-3"><Button asChild size="sm" variant="ghost" className="hidden sm:inline-flex"><Link href="/">View website<ArrowUpRight size={15} /></Link></Button><ThemeControl /></div>
       </header>
       <main className="page-enter mx-auto max-w-[1450px] px-5 py-7 lg:px-8 lg:py-9">{children}</main>
     </div>

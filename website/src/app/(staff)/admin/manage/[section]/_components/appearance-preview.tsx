@@ -19,7 +19,7 @@ export function AppearancePreview({ light, dark, effect }: { light: string; dark
         </div>
         <p className="flex items-center gap-2 text-sm"><LocateFixed size={15} className="text-[var(--location)]" /> Current location</p>
         <Button type="button" size="sm" className="w-fit" tabIndex={-1} aria-hidden="true"><Search /> Where to?</Button>
-        {!accent.accepted && <p className="text-xs text-muted-foreground">Default blue is used when the accent has insufficient contrast.</p>}
+        {!accent.accepted && <p className="text-xs text-muted-foreground">The default theme color is used when the accent has insufficient contrast.</p>}
       </div>;
     })}
   </div>;

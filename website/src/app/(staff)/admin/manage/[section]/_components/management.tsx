@@ -7,8 +7,9 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { AppearancePreview } from "./appearance-preview";
+import { NativeSelect, NativeSelectOption } from "./ui/native-select";
 
-const defaults: Record<string, string> = { light_primary: "#0067cc", dark_primary: "#5aa7ff", effect: "none", default_minor: "10000" };
+const defaults: Record<string, string> = { light_primary: "#141414", dark_primary: "#f5f5f5", effect: "none", default_minor: "10000" };
 const id = (row: Row) => String(row.id ?? row.code ?? row.subcity);
 const label = (row: Row) => String(row.display_name ?? row.label ?? row.title ?? row.name ?? row.subcity ?? row.action ?? row.provider ?? row.reason ?? row.id);
 
@@ -71,8 +72,8 @@ export function Management({ section }: { section: Section }) {
       <CardContent><form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); save(); }}>
         {formFields.filter((field) => !(selected && field.key === "code")).map((field) => <label key={field.key} className="grid gap-1 text-sm font-medium">
           {field.title}
-          {field.type === "effect" ? <select className="h-9 rounded-md border bg-card px-2" value={values[field.key]} onChange={(event) => setValues({ ...values, [field.key]: event.target.value })}>
-            <option value="none">None</option><option value="snow">Snow</option><option value="leaves">Leaves</option></select> : field.type === "upload" ?
+          {field.type === "effect" ? <NativeSelect value={values[field.key]} onChange={(event) => setValues({ ...values, [field.key]: event.target.value })}>
+            <NativeSelectOption value="none">None</NativeSelectOption><NativeSelectOption value="snow">Snow</NativeSelectOption><NativeSelectOption value="leaves">Leaves</NativeSelectOption></NativeSelect> : field.type === "upload" ?
             <><Input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) upload.mutate(file, { onSuccess: (asset) => setValues((previous) => ({ ...previous, photo_id: asset.id })) });

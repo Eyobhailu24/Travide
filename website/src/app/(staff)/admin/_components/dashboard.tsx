@@ -5,6 +5,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, ClipboardList, MapPin, Radio,
 import type { Account } from "@/api/contracts";
 import { useDashboard } from "../_hooks/use-dashboard";
 import { Button } from "./ui/button";
+import { Card } from "./ui/card";
 
 export function Dashboard({ account }: { account: Account }) {
   const { coverage, queue } = useDashboard(account);
@@ -22,13 +23,13 @@ export function Dashboard({ account }: { account: Account }) {
       {review && <Button asChild className="rounded-xl"><Link href="/admin/submissions">Review submissions<ArrowUpRight /></Link></Button>}</div>
     {coverage.error && <p role="alert" className="text-sm text-destructive">{coverage.error.message}</p>}
     {review && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{stats.map(({ title, key, Icon, href }) =>
-      <Link key={title} href={href} className="lift rounded-[18px] border border-border bg-background p-5">
+      <Card key={title} className="lift gap-0 bg-background p-0"><Link href={href} className="block rounded-[18px] p-5">
         <div className="flex items-center justify-between"><span className="grid size-10 place-items-center rounded-xl bg-card"><Icon size={19} /></span><ArrowUpRight size={16} className="text-muted-foreground" /></div>
         <p className="mt-5 text-3xl font-semibold tabular-nums tracking-tight">{coverage.isPending ? "…" : coverage.error ? "—" : rows.reduce((sum, row) => sum + row[key], 0)}</p>
         <p className="mt-1 text-xs text-muted-foreground">{title}</p>
-      </Link>)}</div>}
+      </Link></Card>)}</div>}
     {review && <div className="grid items-start gap-5 xl:grid-cols-[1.6fr_1fr]">
-      <section className="overflow-hidden rounded-[18px] border border-border bg-background">
+      <Card className="gap-0 overflow-hidden bg-background py-0">
         <div className="flex items-center justify-between gap-3 p-5"><div><h2 className="font-semibold">Needs your attention</h2><p className="mt-1 text-xs text-muted-foreground">Latest route submissions</p></div><Button asChild variant="ghost" size="sm"><Link href="/admin/submissions">View all<ArrowRight /></Link></Button></div>
         {queue.error && <p role="alert" className="p-5 text-sm text-destructive">{queue.error.message}</p>}
         {queue.isPending && <p className="p-5 text-sm text-muted-foreground">Loading submissions…</p>}
@@ -36,12 +37,12 @@ export function Dashboard({ account }: { account: Account }) {
         {queue.data?.items.map((item) => <Link key={item.id} href={"/admin/submissions/" + item.id} className="flex items-center gap-3 border-t border-border px-5 py-4 hover:bg-card">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-card"><Route size={18} /></span><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{item.terminal_name} → {item.destination_name}</p><p className="mt-1 text-xs text-muted-foreground">{item.subcity} · {item.transport_mode === "bus" ? "Bus" : "Minibus taxi"}</p></div><ArrowUpRight size={17} className="text-muted-foreground" />
         </Link>)}
-      </section>
-      <section className="rounded-[18px] border border-border bg-background p-5"><div className="mb-6 flex items-center justify-between"><div><h2 className="font-semibold">Coverage by subcity</h2><p className="mt-1 text-xs text-muted-foreground">Published routes</p></div><Radio size={18} className="text-muted-foreground" /></div>
+      </Card>
+      <Card className="gap-0 bg-background p-5"><div className="mb-6 flex items-center justify-between"><div><h2 className="font-semibold">Coverage by subcity</h2><p className="mt-1 text-xs text-muted-foreground">Published routes</p></div><Radio size={18} className="text-muted-foreground" /></div>
         <div className="grid gap-4">{rows.map((row) => <div key={row.subcity}><div className="mb-2 flex justify-between gap-4 text-xs"><span>{row.subcity}</span><span className="font-medium tabular-nums">{row.published}</span></div><div className="h-1.5 overflow-hidden rounded-full bg-card"><div className="h-full rounded-full bg-foreground" style={{ width: (row.published / max * 100) + "%" }} /></div></div>)}</div>
         <Button asChild variant="ghost" className="mt-5 w-full justify-between" size="sm"><Link href="/admin/manage/coverage">Open coverage dashboard<ArrowUpRight /></Link></Button>
-      </section>
+      </Card>
     </div>}
-    <Link href="/admin/manage" className="flex items-center justify-between gap-4 rounded-[18px] border border-border bg-background p-5"><div><p className="font-semibold">Make Travide your own.</p><p className="mt-1 text-sm text-muted-foreground">People, permissions, subscriptions, and appearance.</p></div><ArrowDownRight size={23} /></Link>
+    <Card className="bg-background py-0"><Link href="/admin/manage" className="flex items-center justify-between gap-4 p-5"><div><p className="font-semibold">Make Travide your own.</p><p className="mt-1 text-sm text-muted-foreground">People, permissions, subscriptions, and appearance.</p></div><ArrowDownRight size={23} /></Link></Card>
   </section>;
 }

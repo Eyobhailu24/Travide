@@ -8,6 +8,13 @@ import { JourneySearch } from "../screens/journey-search/JourneySearch";
 import { DestinationSearch } from "../screens/journey-search/DestinationSearch";
 import { JourneyResults } from "../screens/journey-search/JourneyResults";
 import { BottomNavigation } from "./bottom-navigation";
+import { ProfileBackButton } from "./profile-back-button";
+import { PersonalDetails } from "../screens/personal-details/PersonalDetails";
+import { ContactVerification } from "../screens/contact-verification/ContactVerification";
+import { AppearanceSettings } from "../screens/appearance-settings/AppearanceSettings";
+import { ChangePassword } from "../screens/change-password/ChangePassword";
+import { LinkedAccounts } from "../screens/linked-accounts/LinkedAccounts";
+import { AccountSettings } from "../screens/account-settings/AccountSettings";
 import { PassengerRoutes } from "../screens/passenger-routes/PassengerRoutes";
 import { AccountEntry } from "../screens/sign-in/AccountEntry";
 import { Profile } from "../screens/profile/Profile";
@@ -16,6 +23,7 @@ import { Reviews } from "../screens/reviews/Reviews";
 import { TerminalCapture } from "../screens/terminals/TerminalCapture";
 import { Submissions } from "../screens/submissions/Submissions";
 import { useSession } from "../session/session-provider";
+import { useStrings } from "../i18n/strings";
 import { useNavigationTheme, usePalette } from "../styles/theme";
 import type { RootStack } from "./route-types";
 
@@ -25,6 +33,7 @@ export function RootNavigator() {
   const { loading, session } = useSession();
   const theme = useNavigationTheme();
   const palette = usePalette();
+  const am = useStrings().locale === "am";
   const navigation = useNavigationContainerRef<RootStack>();
   const [active, setActive] = useState("JourneySearch");
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -39,12 +48,19 @@ export function RootNavigator() {
   const guider = session?.account.permissions.includes("routes.submit");
   const updateActive = () => setActive(navigation.getCurrentRoute()?.name ?? "JourneySearch");
   const bottomVisible = Boolean(session?.access.search_allowed) && ["JourneySearch", "Routes", "Subscription", "Profile"].includes(active);
+  const profileOptions = {
+    title: am ? "መለያ" : "Account",
+    headerLeft: () => <ProfileBackButton enabled={navigation.canGoBack() || Boolean(session?.access.search_allowed)} onPress={() => {
+      if (navigation.canGoBack()) navigation.goBack();
+      else if (session?.access.search_allowed) navigation.navigate("JourneySearch");
+    }} />,
+  };
   return <NavigationContainer ref={navigation} onReady={updateActive} onStateChange={updateActive} theme={theme}>
     <StatusBar barStyle={theme.dark ? "light-content" : "dark-content"} />
     <View style={{ flex: 1 }}><Stack.Navigator screenOptions={{ headerShadowVisible: false, headerBackButtonDisplayMode: "minimal", animation: reducedMotion ? "none" : "slide_from_right", headerStyle: { backgroundColor: palette.background }, headerTintColor: palette.foreground }}>
     {!session ? <Stack.Screen name="SignIn" component={AccountEntry} options={{ headerShown: false }} /> : <>
       {!session.access.search_allowed && session.access.state === "subscription_required" && <Stack.Screen name="Subscription" component={Subscription} />}
-      {session.access.state === "verification_required" && <Stack.Screen name="Profile" component={Profile} options={{ title: "Verify your contacts" }} />}
+      {session.access.state === "verification_required" && <Stack.Screen name="Profile" component={Profile} options={profileOptions} />}
       {session.access.search_allowed && <>
       <Stack.Screen name="JourneySearch" component={JourneySearch} options={{ title: "Travide", headerShown: false }} />
       <Stack.Screen name="DestinationSearch" component={DestinationSearch} options={{ headerShown: false, presentation: "card" }} />
@@ -58,7 +74,13 @@ export function RootNavigator() {
       <Stack.Screen name="Reviews" component={Reviews} />
       <Stack.Screen name="Subscription" component={Subscription} />
       </>}
-      {session.access.state !== "verification_required" && <Stack.Screen name="Profile" component={Profile} />}
+      {session.access.state !== "verification_required" && <Stack.Screen name="Profile" component={Profile} options={profileOptions} />}
+      <Stack.Screen name="PersonalDetails" component={PersonalDetails} options={{ title: am ? "የግል መረጃ" : "Personal details" }} />
+      <Stack.Screen name="ContactVerification" component={ContactVerification} options={{ title: am ? "የመለያ ማረጋገጫ" : "Email & phone" }} />
+      <Stack.Screen name="AppearanceSettings" component={AppearanceSettings} options={{ title: am ? "ገጽታ እና ቋንቋ" : "Appearance & language" }} />
+      <Stack.Screen name="ChangePassword" component={ChangePassword} options={{ title: am ? "የይለፍ ቃል ቀይር" : "Change password" }} />
+      <Stack.Screen name="LinkedAccounts" component={LinkedAccounts} options={{ title: am ? "የተገናኙ መለያዎች" : "Sign-in methods" }} />
+      <Stack.Screen name="AccountSettings" component={AccountSettings} options={{ title: am ? "የመለያ ቅንብሮች" : "Manage account" }} />
     </>}
   </Stack.Navigator>
     {bottomVisible && <BottomNavigation active={active} navigate={(screen) => {

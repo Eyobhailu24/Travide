@@ -11,6 +11,12 @@ export type RootStack = {
   JourneyResults: { result: JourneyResult; origin: ResolvedLocation; destination: ResolvedLocation };
   Routes: undefined;
   Profile: undefined;
+  PersonalDetails: undefined;
+  ContactVerification: undefined;
+  AppearanceSettings: undefined;
+  ChangePassword: undefined;
+  LinkedAccounts: undefined;
+  AccountSettings: undefined;
   Subscription: undefined;
   Reviews: { target: "route" | "terminal"; id: string; title: string };
 };
