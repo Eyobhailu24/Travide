@@ -47,7 +47,7 @@ export function RootNavigator() {
       {session.access.state === "verification_required" && <Stack.Screen name="Profile" component={Profile} options={{ title: "Verify your contacts" }} />}
       {session.access.search_allowed && <>
       <Stack.Screen name="JourneySearch" component={JourneySearch} options={{ title: "Travide", headerShown: false }} />
-      <Stack.Screen name="DestinationSearch" component={DestinationSearch} options={{ headerShown: false, presentation: "modal" }} />
+      <Stack.Screen name="DestinationSearch" component={DestinationSearch} options={{ headerShown: false, presentation: "card" }} />
       <Stack.Screen name="JourneyResults" component={JourneyResults} options={{ headerShown: false }} />
       {guider && <>
         <Stack.Screen name="Submissions" component={Submissions} options={{ title: "Travide Guider" }} />

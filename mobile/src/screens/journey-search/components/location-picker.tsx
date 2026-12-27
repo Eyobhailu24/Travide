@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
 import { randomUUID } from "expo-crypto";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 
 import { usePalette } from "../../../styles/theme";
@@ -26,6 +26,7 @@ export function LocationPicker({ label, value, onChange, token, gps, onChoosePin
   const [finding, setFinding] = useState(false);
   const [error, setError] = useState("");
   const requestId = useRef(0);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [sessionToken, setSessionToken] = useState(randomUUID);
   const { copy, locale } = useStrings();
   const am = locale === "am";
@@ -34,6 +35,11 @@ export function LocationPicker({ label, value, onChange, token, gps, onChoosePin
   const lookup = useLocationLookup(token, input, !value && !manual, sessionToken, locale);
   const field = { borderWidth: 0, borderColor: palette.border, borderRadius: 17, paddingHorizontal: 16, paddingVertical: 16, minHeight: 56, fontSize: 16,
     color: palette.foreground, backgroundColor: palette.surface };
+  useEffect(() => {
+    if (!autoFocus || value || manual) return;
+    const frame = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [autoFocus, value, manual]);
 
   const onChangeRef = useRef(onChange);
   useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
@@ -87,7 +93,7 @@ export function LocationPicker({ label, value, onChange, token, gps, onChoosePin
         <Text style={{ color: palette.primary, fontWeight: "600" }}>{am ? "ቀይር" : "Change"}</Text>
       </Pressable>
     </View> : <>
-      <TextInput style={field} value={input} autoFocus={autoFocus} maxLength={120} accessibilityLabel={`${label} search`}
+      <TextInput ref={inputRef} style={field} value={input} maxLength={120} accessibilityLabel={`${label} search`}
         placeholder={copy.choose} placeholderTextColor={palette.muted} editable={!manual}
         onChangeText={(text) => { requestId.current++; setFinding(false); setInput(text); setError(""); }} />
       <View style={{ flexDirection: "row", gap: 16, flexWrap: "wrap" }}>
