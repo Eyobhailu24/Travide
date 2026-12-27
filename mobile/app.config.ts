@@ -1,0 +1,25 @@
+import type { ExpoConfig } from "expo/config";
+
+const androidMapKey = process.env.GOOGLE_MAPS_ANDROID_KEY;
+const iosMapKey = process.env.GOOGLE_MAPS_IOS_KEY;
+
+export default {
+  name: "Travide",
+  slug: "travide",
+  scheme: "travide",
+  version: "0.1.0",
+  orientation: "portrait",
+  icon: "./assets/icon.png",
+  userInterfaceStyle: "automatic",
+  ios: { bundleIdentifier: "com.travide.app" },
+  android: { package: "com.travide.app" },
+  plugins: [
+    "expo-web-browser",
+    "expo-iap",
+    "expo-secure-store",
+    ["expo-location", { locationWhenInUsePermission: "Use your location to position a terminal or route point." }],
+    ["expo-image-picker", { photosPermission: "Choose a terminal photo for a route submission.", cameraPermission: "Take a terminal photo.", microphonePermission: false }],
+    ["react-native-maps", { androidGoogleMapsApiKey: androidMapKey, iosGoogleMapsApiKey: iosMapKey }],
+  ],
+  extra: { androidMapConfigured: Boolean(androidMapKey), iosMapConfigured: Boolean(iosMapKey) },
+} satisfies ExpoConfig;

@@ -1,0 +1,12 @@
+# Local developer and tool state
+/.codex/
+/.vscode/
+/.idea/
+**/.env
+**/.env.*
+!**/.env.example
+*.log
+*.jks
+*.keystore
+*.p8
+*.pem

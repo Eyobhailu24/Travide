@@ -1,0 +1,33 @@
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, JSON, String
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.database import Base, utc_now
+
+
+class SponsorAd(Base):
+    __tablename__ = "sponsor_ads"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    title: Mapped[str] = mapped_column(String(80))
+    title_am: Mapped[str] = mapped_column(String(80))
+    destination_url: Mapped[str | None] = mapped_column(String(512))
+    photo_id: Mapped[str | None] = mapped_column(ForeignKey("terminal_photos.id"))
+    status: Mapped[str] = mapped_column(String(16), default="draft")
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class AppearancePreset(Base):
+    __tablename__ = "appearance_presets"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    label: Mapped[str] = mapped_column(String(80))
+    palette: Mapped[dict] = mapped_column(JSON)
+    effect: Mapped[str] = mapped_column(String(16), default="none")
+    status: Mapped[str] = mapped_column(String(16), default="draft")
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
