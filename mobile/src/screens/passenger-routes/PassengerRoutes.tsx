@@ -1,6 +1,7 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStack } from "../../navigation/route-types";
+import { useFloatingNavigationInset } from "../../navigation/floating-navigation-layout";
 import { useState } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
@@ -20,6 +21,7 @@ export function PassengerRoutes() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStack>>();
   const { session } = useSession();
   const palette = usePalette();
+  const bottomInset = useFloatingNavigationInset();
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const { page, loading, error, load } = usePublishedRoutes(
@@ -31,7 +33,12 @@ export function PassengerRoutes() {
     <FlatList
       data={page?.items ?? []}
       keyExtractor={(item) => item.route_id}
-      contentContainerStyle={{ padding: 22, gap: 12 }}
+      contentContainerStyle={{
+        padding: 22,
+        gap: 12,
+        paddingBottom: Math.max(22, bottomInset),
+      }}
+      scrollIndicatorInsets={{ bottom: bottomInset }}
       refreshing={loading && !!page}
       onRefresh={() => void load()}
       ListHeaderComponent={

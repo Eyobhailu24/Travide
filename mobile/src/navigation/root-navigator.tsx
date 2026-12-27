@@ -22,6 +22,7 @@ import { JourneySearch } from "../screens/journey-search/JourneySearch";
 import { DestinationSearch } from "../screens/journey-search/DestinationSearch";
 import { JourneyResults } from "../screens/journey-search/JourneyResults";
 import { BottomNavigation } from "./bottom-navigation";
+import { FloatingNavigationProvider } from "./floating-navigation-layout";
 import { ProfileBackButton } from "./profile-back-button";
 import { PersonalDetails } from "../screens/personal-details/PersonalDetails";
 import { ContactVerification } from "../screens/contact-verification/ContactVerification";
@@ -127,160 +128,175 @@ export function RootNavigator() {
     >
       <StatusBar barStyle={theme.dark ? "light-content" : "dark-content"} />
       <View style={{ flex: 1 }}>
-        <Stack.Navigator
-          screenOptions={{
-            headerShadowVisible: false,
-            headerBackButtonDisplayMode: "minimal",
-            animation: reducedMotion ? "none" : "slide_from_right",
-            headerStyle: { backgroundColor: palette.background },
-            headerTintColor: palette.foreground,
-          }}
+        <FloatingNavigationProvider
+          enabled={Boolean(session?.access.search_allowed)}
         >
-          {!session ? (
-            <Stack.Screen
-              name="SignIn"
-              component={AccountEntry}
-              options={{ headerShown: false }}
-            />
-          ) : (
-            <Stack.Group navigationKey={`${session.account.id}:${entryScreen}`}>
-              {!session.access.search_allowed &&
-                session.access.state === "subscription_required" && (
-                  <Stack.Screen name="Subscription" component={Subscription} />
-                )}
-              {verificationRequired && (
-                <Stack.Screen
-                  name="ContactVerification"
-                  component={ContactVerification}
-                  options={{ title: am ? "የመለያ ማረጋገጫ" : "Email & phone" }}
-                />
-              )}
-              {session.access.search_allowed && (
-                <>
-                  <Stack.Screen
-                    name="JourneySearch"
-                    component={JourneySearch}
-                    options={{ title: "Travide", headerShown: false }}
-                  />
-                  <Stack.Screen
-                    name="DestinationSearch"
-                    component={DestinationSearch}
-                    options={{ headerShown: false, presentation: "card" }}
-                  />
-                  <Stack.Screen
-                    name="JourneyResults"
-                    component={JourneyResults}
-                    options={{ headerShown: false }}
-                  />
-                  {guider && (
-                    <>
-                      <Stack.Screen
-                        name="Submissions"
-                        component={Submissions}
-                        options={{ title: "Travide Guider" }}
-                      />
-                      <Stack.Screen
-                        name="CaptureRoute"
-                        component={CaptureRoute}
-                        options={{ title: "Route submission" }}
-                      />
-                      <Stack.Screen
-                        name="TerminalCapture"
-                        component={TerminalCapture}
-                        options={{ title: "Terminals" }}
-                      />
-                    </>
-                  )}
-                  <Stack.Screen
-                    name="RouteDetails"
-                    component={RouteDetails}
-                    options={{ title: am ? "የመስመር ዝርዝር" : "Route details" }}
-                  />
-                  <Stack.Screen
-                    name="TerminalDetails"
-                    component={TerminalDetails}
-                    options={{ title: am ? "ተርሚናል" : "Terminal" }}
-                  />
-                  <Stack.Screen
-                    name="Routes"
-                    component={PassengerRoutes}
-                    options={{ title: "Published routes" }}
-                  />
-                  <Stack.Screen name="Reviews" component={Reviews} />
-                  <Stack.Screen name="Subscription" component={Subscription} />
-                </>
-              )}
-              <Stack.Screen
-                name="Notifications"
-                component={Notifications}
-                options={{ title: am ? "ማሳወቂያዎች" : "Notifications" }}
-              />
-              <Stack.Screen
-                name="NotificationDetail"
-                component={NotificationDetail}
-                options={{ title: am ? "ማሳወቂያ" : "Update" }}
-              />
-              <Stack.Screen
-                name="NotificationSettings"
-                component={NotificationSettings}
-                options={{
-                  title: am ? "የማሳወቂያ ቅንብሮች" : "Notification settings",
-                }}
-              />
-              <Stack.Screen
-                name="Profile"
-                component={Profile}
-                options={profileOptions}
-              />
-              <Stack.Screen
-                name="PersonalDetails"
-                component={PersonalDetails}
-                options={{ title: am ? "የግል መረጃ" : "Personal details" }}
-              />
-              {!verificationRequired && (
-                <Stack.Screen
-                  name="ContactVerification"
-                  component={ContactVerification}
-                  options={{ title: am ? "የመለያ ማረጋገጫ" : "Email & phone" }}
-                />
-              )}
-              <Stack.Screen
-                name="AppearanceSettings"
-                component={AppearanceSettings}
-                options={{ title: am ? "ገጽታ እና ቋንቋ" : "Appearance & language" }}
-              />
-              <Stack.Screen
-                name="ChangePassword"
-                component={ChangePassword}
-                options={{ title: am ? "የይለፍ ቃል ቀይር" : "Change password" }}
-              />
-              <Stack.Screen
-                name="LinkedAccounts"
-                component={LinkedAccounts}
-                options={{ title: am ? "የተገናኙ መለያዎች" : "Sign-in methods" }}
-              />
-              <Stack.Screen
-                name="AccountSettings"
-                component={AccountSettings}
-                options={{ title: am ? "የመለያ ቅንብሮች" : "Manage account" }}
-              />
-            </Stack.Group>
-          )}
-        </Stack.Navigator>
-        {bottomVisible && (
-          <BottomNavigation
-            active={active}
-            navigate={(screen) => {
-              if (
-                screen === "JourneySearch" ||
-                screen === "Routes" ||
-                screen === "Subscription" ||
-                screen === "Profile"
-              )
-                navigation.navigate(screen);
+          <Stack.Navigator
+            screenOptions={{
+              headerShadowVisible: false,
+              headerBackButtonDisplayMode: "minimal",
+              animation: reducedMotion ? "none" : "slide_from_right",
+              headerStyle: { backgroundColor: palette.background },
+              headerTintColor: palette.foreground,
             }}
-          />
-        )}
+          >
+            {!session ? (
+              <Stack.Screen
+                name="SignIn"
+                component={AccountEntry}
+                options={{ headerShown: false }}
+              />
+            ) : (
+              <Stack.Group
+                navigationKey={`${session.account.id}:${entryScreen}`}
+              >
+                {!session.access.search_allowed &&
+                  session.access.state === "subscription_required" && (
+                    <Stack.Screen
+                      name="Subscription"
+                      component={Subscription}
+                    />
+                  )}
+                {verificationRequired && (
+                  <Stack.Screen
+                    name="ContactVerification"
+                    component={ContactVerification}
+                    options={{ title: am ? "የመለያ ማረጋገጫ" : "Email & phone" }}
+                  />
+                )}
+                {session.access.search_allowed && (
+                  <>
+                    <Stack.Screen
+                      name="JourneySearch"
+                      component={JourneySearch}
+                      options={{ title: "Travide", headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name="DestinationSearch"
+                      component={DestinationSearch}
+                      options={{ headerShown: false, presentation: "card" }}
+                    />
+                    <Stack.Screen
+                      name="JourneyResults"
+                      component={JourneyResults}
+                      options={{ headerShown: false }}
+                    />
+                    {guider && (
+                      <>
+                        <Stack.Screen
+                          name="Submissions"
+                          component={Submissions}
+                          options={{ title: "Travide Guider" }}
+                        />
+                        <Stack.Screen
+                          name="CaptureRoute"
+                          component={CaptureRoute}
+                          options={{ title: "Route submission" }}
+                        />
+                        <Stack.Screen
+                          name="TerminalCapture"
+                          component={TerminalCapture}
+                          options={{ title: "Terminals" }}
+                        />
+                      </>
+                    )}
+                    <Stack.Screen
+                      name="RouteDetails"
+                      component={RouteDetails}
+                      options={{ title: am ? "የመስመር ዝርዝር" : "Route details" }}
+                    />
+                    <Stack.Screen
+                      name="TerminalDetails"
+                      component={TerminalDetails}
+                      options={{ title: am ? "ተርሚናል" : "Terminal" }}
+                    />
+                    <Stack.Screen
+                      name="Routes"
+                      component={PassengerRoutes}
+                      options={{ title: "Published routes" }}
+                    />
+                    <Stack.Screen name="Reviews" component={Reviews} />
+                    <Stack.Screen
+                      name="Subscription"
+                      component={Subscription}
+                    />
+                  </>
+                )}
+                <Stack.Screen
+                  name="Notifications"
+                  component={Notifications}
+                  options={{ title: am ? "ማሳወቂያዎች" : "Notifications" }}
+                />
+                <Stack.Screen
+                  name="NotificationDetail"
+                  component={NotificationDetail}
+                  options={{ title: am ? "ማሳወቂያ" : "Update" }}
+                />
+                <Stack.Screen
+                  name="NotificationSettings"
+                  component={NotificationSettings}
+                  options={{
+                    title: am ? "የማሳወቂያ ቅንብሮች" : "Notification settings",
+                  }}
+                />
+                <Stack.Screen
+                  name="Profile"
+                  component={Profile}
+                  options={profileOptions}
+                />
+                <Stack.Screen
+                  name="PersonalDetails"
+                  component={PersonalDetails}
+                  options={{ title: am ? "የግል መረጃ" : "Personal details" }}
+                />
+                {!verificationRequired && (
+                  <Stack.Screen
+                    name="ContactVerification"
+                    component={ContactVerification}
+                    options={{ title: am ? "የመለያ ማረጋገጫ" : "Email & phone" }}
+                  />
+                )}
+                <Stack.Screen
+                  name="AppearanceSettings"
+                  component={AppearanceSettings}
+                  options={{
+                    title: am ? "ገጽታ እና ቋንቋ" : "Appearance & language",
+                  }}
+                />
+                <Stack.Screen
+                  name="ChangePassword"
+                  component={ChangePassword}
+                  options={{ title: am ? "የይለፍ ቃል ቀይር" : "Change password" }}
+                />
+                <Stack.Screen
+                  name="LinkedAccounts"
+                  component={LinkedAccounts}
+                  options={{ title: am ? "የተገናኙ መለያዎች" : "Sign-in methods" }}
+                />
+                <Stack.Screen
+                  name="AccountSettings"
+                  component={AccountSettings}
+                  options={{ title: am ? "የመለያ ቅንብሮች" : "Manage account" }}
+                />
+              </Stack.Group>
+            )}
+          </Stack.Navigator>
+          {bottomVisible && (
+            <BottomNavigation
+              active={active}
+              reducedMotion={reducedMotion}
+              navigate={(screen) => {
+                if (
+                  screen === "JourneySearch" ||
+                  screen === "Routes" ||
+                  screen === "Subscription" ||
+                  screen === "Profile"
+                )
+                  navigation.navigate(screen);
+              }}
+            />
+          )}
+        </FloatingNavigationProvider>
       </View>
     </NavigationContainer>
   );

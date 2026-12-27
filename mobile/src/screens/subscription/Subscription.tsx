@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import type { RootStack } from "../../navigation/route-types";
+import { useFloatingNavigationInset } from "../../navigation/floating-navigation-layout";
 import { useStrings } from "../../i18n/strings";
 import { useSession } from "../../session/session-provider";
 import { usePalette } from "../../styles/theme";
@@ -10,12 +11,13 @@ import { useStoreSubscription } from "./hooks/use-store-subscription";
 export function Subscription({ navigation }: NativeStackScreenProps<RootStack, "Subscription">) {
   const { session } = useSession();
   const p = usePalette();
+  const bottomInset = useFloatingNavigationInset();
   const am = useStrings().locale === "am";
   const store = useStoreSubscription();
   const active = session?.access.state === "active";
   const trial = session?.access.state === "trial";
   const privacy = process.env.EXPO_PUBLIC_WEBSITE_URL;
-  return <ScrollView contentContainerStyle={{ padding: 22, gap: 20, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+  return <ScrollView contentContainerStyle={{ padding: 22, gap: 20, paddingBottom: Math.max(40, bottomInset) }} showsVerticalScrollIndicator={false}>
     <Text style={{ color: p.foreground, fontWeight: "700", fontSize: 32, letterSpacing: -.8 }}>{am ? "መንገድዎን ይወቁ።" : "Your city, unlocked."}</Text>
     <Text style={{ color: p.muted, fontSize: 15, lineHeight: 23 }}>{active ? (am ? "ደንበኝነትዎ ገቢር ነው።" : "Your Travide pass is active.") : trial ? (am ? "የ7 ቀን ነፃ ሙከራዎ ገቢር ነው።" : "Your seven-day free trial is active.") : (am ? "ጉዞ መፈለግዎን ይቀጥሉ።" : "Keep finding your way around Addis.")}</Text>
     <View style={{ backgroundColor: p.foreground, borderRadius: 27, padding: 24, minHeight: 180, justifyContent: "space-between" }}>

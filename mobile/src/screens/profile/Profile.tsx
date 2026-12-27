@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import type { RootStack } from "../../navigation/route-types";
+import { useFloatingNavigationInset } from "../../navigation/floating-navigation-layout";
 import { usePalette } from "../../styles/theme";
 import { useStrings } from "../../i18n/strings";
 import { useSession } from "../../session/session-provider";
@@ -10,6 +11,7 @@ export function Profile({
   navigation,
 }: NativeStackScreenProps<RootStack, "Profile">) {
   const p = usePalette();
+  const bottomInset = useFloatingNavigationInset();
   const am = useStrings().locale === "am";
   const { session, signOut } = useSession();
   const items = [
@@ -52,7 +54,11 @@ export function Profile({
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ padding: 22, gap: 12, paddingBottom: 35 }}
+      contentContainerStyle={{
+        padding: 22,
+        gap: 12,
+        paddingBottom: Math.max(35, bottomInset),
+      }}
     >
       <View
         style={{

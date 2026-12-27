@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { RootStack } from "../../navigation/route-types";
+import { useFloatingNavigationInset } from "../../navigation/floating-navigation-layout";
 import { useStrings } from "../../i18n/strings";
 import { useNotifications } from "../../notifications/notification-provider";
 import { useSession } from "../../session/session-provider";
@@ -23,6 +24,7 @@ export function JourneySearch({
   navigation,
 }: NativeStackScreenProps<RootStack, "JourneySearch">) {
   const p = usePalette();
+  const bottomInset = useFloatingNavigationInset();
   const am = useStrings().locale === "am";
   const { session } = useSession();
   const { unreadCount } = useNotifications();
@@ -35,7 +37,7 @@ export function JourneySearch({
       style={{ flex: 1, backgroundColor: p.background }}
     >
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={{ paddingBottom: Math.max(24, bottomInset) }}
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={motion}>
