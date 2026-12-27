@@ -1,3 +1,4 @@
+import { localize } from "../../i18n/catalog";
 import {
   ActivityIndicator,
   Linking,
@@ -17,6 +18,8 @@ export function NotificationDetail({
   route,
   navigation,
 }: NativeStackScreenProps<RootStack, "NotificationDetail">) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const p = usePalette();
   const am = useStrings().locale === "am";
   const { session } = useSession();
@@ -53,7 +56,7 @@ export function NotificationDetail({
           </Text>
           <Pressable accessibilityRole="button" onPress={() => void retry()}>
             <Text style={{ color: p.foreground, fontWeight: "600" }}>
-              {am ? "እንደገና ሞክር" : "Try again"}
+              {tr("Try again")}
             </Text>
           </Pressable>
         </View>
@@ -84,13 +87,13 @@ export function NotificationDetail({
               letterSpacing: -0.7,
             }}
           >
-            {am ? item.title_am : item.title}
+            {localize(item, "title", uiLocale)}
           </Text>
           <Text style={{ color: p.muted, fontSize: 12 }}>
-            {new Date(item.created_at).toLocaleString(am ? "am-ET" : "en-GB")}
+            {new Date(item.created_at).toLocaleString(tr("en-GB"))}
           </Text>
           <Text style={{ color: p.foreground, fontSize: 16, lineHeight: 27 }}>
-            {am ? item.body_am : item.body}
+            {localize(item, "body", uiLocale)}
           </Text>
           {["route", "terminal", "subscription", "account"].includes(
             item.target_kind,
@@ -106,7 +109,7 @@ export function NotificationDetail({
               }}
             >
               <Text style={{ color: p.onPrimary, fontWeight: "700" }}>
-                {am ? "ዝርዝር አሳይ" : "View details"}
+                {tr("View details")}
               </Text>
             </Pressable>
           )}
@@ -127,7 +130,7 @@ export function NotificationDetail({
                 }}
               >
                 <Text style={{ color: p.foreground, fontWeight: "600" }}>
-                  {am ? "አገናኙን ክፈት" : "Open link"}
+                  {tr("Open link")}
                 </Text>
               </Pressable>
             )}

@@ -1,4 +1,6 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
+
 import { useState } from "react";
 import {
   useManagement,
@@ -7,7 +9,7 @@ import {
 } from "../_hooks/use-management";
 import { sections, type Section } from "./sections";
 import { Button } from "./ui/button";
-import { NativeSelect, NativeSelectOption } from "./ui/native-select";
+import { SelectField, SelectOption } from "./ui/select";
 import { Input } from "./ui/input";
 import { Card, CardContent } from "./ui/card";
 import { ConfirmAction } from "../../../_components/confirm-action";
@@ -27,6 +29,8 @@ export function ResourceDetails({
   onClose: () => void;
   onSelect: (row: Row) => void;
 }) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const item = sections[section];
   const [aux, setAux] = useState("");
   const [pendingAction, setPendingAction] = useState<{
@@ -75,26 +79,26 @@ export function ResourceDetails({
                 {String(selected.email)}
               </p>
               <p className="text-sm">
-                Current roles:{" "}
+                {tr("Current roles:")}{" "}
                 {Array.isArray(selected.roles)
                   ? selected.roles.join(", ")
-                  : "None"}
+                  : tr("None")}
               </p>
-              <NativeSelect
-                aria-label="Choose role"
+              <SelectField
+                aria-label={tr("Choose role")}
                 value={aux}
-                onChange={(event) => setAux(event.target.value)}
+                onValueChange={(value) => setAux(value)}
               >
-                <NativeSelectOption value="">Choose role</NativeSelectOption>
+                <SelectOption value="">{tr("Choose role")}</SelectOption>
                 {roles.data?.items.map((role) => (
-                  <NativeSelectOption
+                  <SelectOption
                     key={String(role.code)}
                     value={String(role.code)}
                   >
                     {String(role.label)}
-                  </NativeSelectOption>
+                  </SelectOption>
                 ))}
-              </NativeSelect>
+              </SelectField>
               {roles.error && (
                 <p role="alert" className="text-sm text-destructive">
                   {roles.error.message}
@@ -110,7 +114,7 @@ export function ResourceDetails({
                 )
               }
             >
-              Assign role
+              {tr("Assign role")}
             </Button>
             <Button
               variant="outline"
@@ -122,7 +126,7 @@ export function ResourceDetails({
                 )
               }
             >
-              Revoke role
+              {tr("Revoke role")}
             </Button>
             <Button
               variant="outline"
@@ -133,7 +137,7 @@ export function ResourceDetails({
                 });
               }}
             >
-              {selected.active ? "Suspend" : "Reactivate"}
+              {selected.active ? tr("Suspend") : tr("Reactivate")}
             </Button>
           </CardContent>
         </Card>
@@ -142,8 +146,8 @@ export function ResourceDetails({
         <Card>
           <CardContent className="grid gap-2 pt-6">
             <Input
-              aria-label="Resolution note"
-              placeholder="Resolution note"
+              aria-label={tr("Resolution note")}
+              placeholder={tr("Resolution note")}
               value={aux}
               onChange={(event) => setAux(event.target.value)}
             />
@@ -172,9 +176,11 @@ export function ResourceDetails({
       {selected && section === "directory" && (
         <Card>
           <CardContent className="grid gap-2 pt-6">
-            <p className="font-medium">{label(selected)} · aliases</p>
+            <p className="font-medium">
+              {label(selected)} {tr("· aliases")}
+            </p>
             <Input
-              aria-label="Location alias"
+              aria-label={tr("Location alias")}
               value={aux}
               onChange={(event) => setAux(event.target.value)}
             />
@@ -186,7 +192,7 @@ export function ResourceDetails({
                 })
               }
             >
-              Add alias
+              {tr("Add alias")}
             </Button>
             {aliasLinks.query.data?.items.map((alias) => (
               <div
@@ -205,7 +211,7 @@ export function ResourceDetails({
                     )
                   }
                 >
-                  Rename to input
+                  {tr("Rename to input")}
                 </Button>
                 <Button
                   variant="ghost"
@@ -216,7 +222,7 @@ export function ResourceDetails({
                     )
                   }
                 >
-                  Remove
+                  {tr("Remove")}
                 </Button>
               </div>
             ))}
@@ -238,18 +244,18 @@ export function ResourceDetails({
               rel="noreferrer"
               href={`https://www.google.com/maps/search/?api=1&query=${selected.latitude},${selected.longitude}`}
             >
-              Open terminal in Google Maps
+              {tr("Open terminal in Google Maps")}
             </a>
             <img
               src={`/api/staff/terminal-photos/${selected.photo_id}`}
-              alt="Guider terminal photo"
+              alt={tr("Guider terminal photo")}
               className="max-h-72 rounded object-contain"
             />
             {selected.status === "pending" && (
               <>
                 <Input
-                  aria-label="Terminal review note"
-                  placeholder="Review note"
+                  aria-label={tr("Terminal review note")}
+                  placeholder={tr("Review note")}
                   value={aux}
                   onChange={(event) => setAux(event.target.value)}
                 />
@@ -267,7 +273,7 @@ export function ResourceDetails({
                       );
                     }}
                   >
-                    Approve terminal
+                    {tr("Approve terminal")}
                   </Button>
                   <Button
                     variant="outline"
@@ -283,7 +289,7 @@ export function ResourceDetails({
                       );
                     }}
                   >
-                    Request changes
+                    {tr("Request changes")}
                   </Button>
                 </div>
               </>
@@ -295,7 +301,7 @@ export function ResourceDetails({
                   action(`/admin/terminals/${selected.terminal_id}`, "DELETE")
                 }
               >
-                Archive terminal
+                {tr("Archive terminal")}
               </Button>
             )}
           </CardContent>
@@ -312,7 +318,7 @@ export function ResourceDetails({
         onOpenChange={(open) => {
           if (!open) setPendingAction(undefined);
         }}
-        title="Confirm this change?"
+        title={tr("Confirm this change?")}
         description={`This changes ${label(selected)}. Associated history will be preserved.`}
         pending={writePending}
         error={mutate.error?.message}

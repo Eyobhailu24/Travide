@@ -1,3 +1,4 @@
+import { localize } from "../../../i18n/catalog";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text, View } from "react-native";
 import { usePalette } from "../../../styles/theme";
@@ -12,14 +13,16 @@ export function NotificationRow({
   onOpen: () => void;
   onLongPress: () => void;
 }) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const p = usePalette();
   const am = useStrings().locale === "am";
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={
-        (am ? item.title_am : item.title) +
-        (item.read_at ? "" : " · " + (am ? "ያልተነበቡ" : "Unread"))
+        localize(item, "title", uiLocale) +
+        (item.read_at ? "" : " · " + tr("Unread"))
       }
       onPress={onOpen}
       onLongPress={onLongPress}
@@ -65,7 +68,7 @@ export function NotificationRow({
               fontSize: 16,
             }}
           >
-            {am ? item.title_am : item.title}
+            {localize(item, "title", uiLocale)}
           </Text>
           {!item.read_at && (
             <View
@@ -82,10 +85,10 @@ export function NotificationRow({
           numberOfLines={2}
           style={{ color: p.muted, lineHeight: 20, fontSize: 13 }}
         >
-          {am ? item.body_am : item.body}
+          {localize(item, "body", uiLocale)}
         </Text>
         <Text style={{ color: p.muted, fontSize: 11 }}>
-          {new Date(item.created_at).toLocaleDateString(am ? "am-ET" : "en-GB")}
+          {new Date(item.created_at).toLocaleDateString(tr("en-GB"))}
         </Text>
       </View>
     </Pressable>

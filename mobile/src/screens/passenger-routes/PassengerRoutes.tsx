@@ -1,3 +1,4 @@
+import { useStrings } from "../../i18n/strings";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStack } from "../../navigation/route-types";
@@ -18,6 +19,8 @@ import { usePalette } from "../../styles/theme";
 import { usePublishedRoutes } from "./hooks/use-published-routes";
 
 export function PassengerRoutes() {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const navigation = useNavigation<NativeStackNavigationProp<RootStack>>();
   const { session } = useSession();
   const palette = usePalette();
@@ -52,14 +55,14 @@ export function PassengerRoutes() {
               color: palette.foreground,
             }}
           >
-            Explore the city.
+            {tr("Explore the city.")}
           </Text>
           <Text style={{ color: palette.muted, marginBottom: 9 }}>
-            Published routes and places to board.
+            {tr("Published routes and places to board.")}
           </Text>
           <TextInput
-            accessibilityLabel="Search published routes"
-            placeholder="Terminal or destination"
+            accessibilityLabel={tr("Search published routes")}
+            placeholder={tr("Terminal or destination")}
             placeholderTextColor={palette.muted}
             value={input}
             onChangeText={setInput}
@@ -83,7 +86,7 @@ export function PassengerRoutes() {
               onPress={() => setSearch(input.trim())}
             >
               <Text style={{ color: palette.primary, fontWeight: "600" }}>
-                Search routes
+                {tr("Search routes")}
               </Text>
             </Pressable>
           </View>
@@ -100,7 +103,7 @@ export function PassengerRoutes() {
       ListEmptyComponent={
         !loading && !error ? (
           <Text style={{ color: palette.muted }}>
-            No published routes found.
+            {tr("No published routes found.")}
           </Text>
         ) : undefined
       }
@@ -137,11 +140,12 @@ export function PassengerRoutes() {
             {item.terminal_name} → {item.destination_name}
           </Text>
           <Text style={{ color: palette.muted }}>
-            {item.transport_mode === "bus" ? "Bus" : "Minibus"} · {item.subcity}
+            {item.transport_mode === "bus" ? tr("Bus") : tr("Minibus")} ·{" "}
+            {item.subcity}
           </Text>
           <Text style={{ color: palette.foreground }}>
             {item.fare_min_minor === null
-              ? "Fare unknown"
+              ? tr("Fare unknown")
               : `${item.fare_min_minor / 100}${item.fare_max_minor === null ? "" : `–${item.fare_max_minor / 100}`} ETB`}
           </Text>
         </Pressable>
@@ -154,7 +158,7 @@ export function PassengerRoutes() {
             onPress={() => void load(page.next_cursor)}
           >
             <Text style={{ color: palette.primary, paddingVertical: 12 }}>
-              Load more
+              {tr("Load more")}
             </Text>
           </Pressable>
         ) : undefined

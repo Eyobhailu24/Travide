@@ -1,10 +1,12 @@
 from uuid import uuid4
-from sqlalchemy import update
+
+from app.core.config import settings
 from app.core.database import utc_now
 from app.core.problems import Problem
 from app.modules.audit.service import record_event
 from app.modules.notifications.models import NotificationEvent
 from app.modules.notifications.repository import find_event
+from sqlalchemy import update
 
 
 def enqueue_event(
@@ -15,6 +17,8 @@ def enqueue_event(
     title_am,
     body,
     body_am,
+    title_om=None,
+    body_om=None,
     category="routes",
     target_kind="route",
     target_id=None,
@@ -27,6 +31,9 @@ def enqueue_event(
         title_am=title_am,
         body=body,
         body_am=body_am,
+        title_om=title_om,
+        body_om=body_om,
+        email_requested=settings().notification_email_enabled,
         category=category,
         target_kind=target_kind,
         target_id=target_id,
@@ -45,6 +52,8 @@ def route_approved(db, revision):
         key=f"route.approved:{revision.id}",
         title="Route updated",
         title_am="መስመር ተዘምኗል",
+        title_om="Daandiin haaromfameera",
+        body_om=f"{revision.terminal_name} → {revision.destination_name}. Gatii, buufata fi sa’aatii ammaa ilaaluuf daandii mirkanaa’e bani.",
         body=f"{revision.terminal_name} → {revision.destination_name}. Open the approved route for current fares, stops and hours.",
         body_am=f"{revision.terminal_name} → {revision.destination_name}። ወቅታዊ ዋጋ፣ መሳፈሪያና ሰዓት ለማየት መስመሩን ይክፈቱ።",
         target_id=revision.route_id,
@@ -107,6 +116,7 @@ def publish_announcement(db, actor, event_id, scheduled_at):
         "notification.scheduled",
         status="scheduled",
         scheduled_at=scheduled_at or utc_now(),
+        email_requested=settings().notification_email_enabled,
     )
 
 

@@ -1,4 +1,5 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
 
 import { ArrowLeft, MapPin } from "lucide-react";
 import Link from "next/link";
@@ -37,6 +38,8 @@ export function SubmissionReview({
   id: string;
   canArchive: boolean;
 }) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const query = useRevision(id);
   const review = useReview(id);
   const router = useRouter();
@@ -50,11 +53,14 @@ export function SubmissionReview({
     <section className="space-y-6">
       <Button asChild variant="ghost" className="-ml-3">
         <Link href="/admin/submissions">
-          <ArrowLeft /> Submissions
+          <ArrowLeft /> {tr("Submissions")}
         </Link>
       </Button>
       {query.isPending && (
-        <Skeleton className="h-48 rounded-xl" aria-label="Loading submission" />
+        <Skeleton
+          className="h-48 rounded-xl"
+          aria-label={tr("Loading submission")}
+        />
       )}
       {query.isError && (
         <Alert variant="destructive">
@@ -84,7 +90,7 @@ export function SubmissionReview({
           <div className="grid items-start gap-5 lg:grid-cols-[1.35fr_1fr]">
             <Card className="shadow-none">
               <CardHeader>
-                <CardTitle>Route points</CardTitle>
+                <CardTitle>{tr("Route points")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <ol className="divide-y divide-border">
@@ -98,7 +104,7 @@ export function SubmissionReview({
                           {index + 1}. {point.name || "Waypoint"}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          {point.kind.replaceAll("_", " ")}
+                          {tr(point.kind.replaceAll("_", " "))}
                           {point.road_side ? ` · ${point.road_side} side` : ""}
                           {point.landmark ? ` · ${point.landmark}` : ""}
                         </p>
@@ -125,28 +131,30 @@ export function SubmissionReview({
             </Card>
             <Card className="shadow-none">
               <CardHeader>
-                <CardTitle>Field details</CardTitle>
+                <CardTitle>{tr("Field details")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 {item.photo_id && (
                   <img
                     src={`/api/staff/terminal-photos/${item.photo_id}`}
-                    alt="Guider photo of the terminal"
+                    alt={tr("Guider photo of the terminal")}
                     className="aspect-video w-full rounded-lg bg-muted object-cover"
                   />
                 )}
                 <dl className="grid gap-3 text-sm">
                   <div>
-                    <dt className="font-medium">Fare</dt>
+                    <dt className="font-medium">{tr("Fare")}</dt>
                     <dd className="text-muted-foreground">
                       {item.fare_min_minor === null
-                        ? "Unknown"
+                        ? tr("Unknown")
                         : `${number.format(item.fare_min_minor / 100)}${item.fare_max_minor === null ? "" : `–${number.format(item.fare_max_minor / 100)}`} ETB`}
                     </dd>
                   </div>
                   {!!item.segment_fares?.length && (
                     <div>
-                      <dt className="font-medium">Fares between points</dt>
+                      <dt className="font-medium">
+                        {tr("Fares between points")}
+                      </dt>
                       {item.segment_fares.map((fare) => (
                         <dd
                           key={`${fare.boarding_index}:${fare.exit_index}`}
@@ -157,13 +165,13 @@ export function SubmissionReview({
                           {number.format(fare.fare_min_minor / 100)}
                           {fare.fare_max_minor !== null &&
                             `–${number.format(fare.fare_max_minor / 100)}`}{" "}
-                          ETB
+                          {tr("ETB")}
                         </dd>
                       ))}
                     </div>
                   )}
                   <div>
-                    <dt className="font-medium">Service hours</dt>
+                    <dt className="font-medium">{tr("Service hours")}</dt>
                     <dd className="text-muted-foreground">
                       {item.service_windows.length
                         ? item.service_windows.map((window, index) => (
@@ -173,12 +181,12 @@ export function SubmissionReview({
                               {window.closes.slice(0, 5)}
                             </p>
                           ))
-                        : "Unknown"}
+                        : tr("Unknown")}
                     </dd>
                   </div>
                   {item.notes && (
                     <div>
-                      <dt className="font-medium">Guider notes</dt>
+                      <dt className="font-medium">{tr("Guider notes")}</dt>
                       <dd className="whitespace-pre-wrap text-muted-foreground">
                         {item.notes}
                       </dd>
@@ -186,7 +194,7 @@ export function SubmissionReview({
                   )}
                   {item.review_note && (
                     <div>
-                      <dt className="font-medium">Reviewer notes</dt>
+                      <dt className="font-medium">{tr("Reviewer notes")}</dt>
                       <dd className="whitespace-pre-wrap text-muted-foreground">
                         {item.review_note}
                       </dd>
@@ -204,10 +212,10 @@ export function SubmissionReview({
           {review.isSuccess && (
             <p role="status" className="text-sm font-medium text-primary">
               {item.status === "approved"
-                ? "Route published."
+                ? tr("Route published.")
                 : item.status === "discarded"
-                  ? "Submission rejected."
-                  : "Changes requested."}
+                  ? tr("Submission rejected.")
+                  : tr("Changes requested.")}
             </p>
           )}
           {archive.error && (
@@ -223,12 +231,12 @@ export function SubmissionReview({
                 disabled={archive.isPending}
                 onClick={() => setConfirmArchive(true)}
               >
-                Archive route
+                {tr("Archive route")}
               </Button>
               <ConfirmAction
                 open={confirmArchive}
                 onOpenChange={setConfirmArchive}
-                title="Archive this route?"
+                title={tr("Archive this route?")}
                 description={`${item.terminal_name} → ${item.destination_name} will be removed from journey searches. Passengers will be notified.`}
                 pending={archive.isPending}
                 error={archive.error?.message}
@@ -253,7 +261,7 @@ export function SubmissionReview({
                   });
               }}
             >
-              <Label htmlFor="review-note">Review note</Label>
+              <Label htmlFor="review-note">{tr("Review note")}</Label>
               <Textarea
                 id="review-note"
                 rows={3}
@@ -269,14 +277,14 @@ export function SubmissionReview({
                     review.mutate({ action: "approve", version: item.version })
                   }
                 >
-                  Approve and publish
+                  {tr("Approve and publish")}
                 </Button>
                 <Button
                   type="submit"
                   variant="outline"
                   disabled={review.isPending || note.trim().length < 3}
                 >
-                  Request changes
+                  {tr("Request changes")}
                 </Button>
                 <Button
                   type="button"
@@ -290,7 +298,7 @@ export function SubmissionReview({
                     })
                   }
                 >
-                  Reject
+                  {tr("Reject")}
                 </Button>
               </div>
             </form>

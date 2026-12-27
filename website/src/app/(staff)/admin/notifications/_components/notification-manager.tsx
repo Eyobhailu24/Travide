@@ -1,4 +1,6 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
+
 import { useTableSearch } from "../../_hooks/use-table-search";
 import { useEffect, useState } from "react";
 import { Plus, MoreHorizontal, ArrowUpDown, Search, Bell } from "lucide-react";
@@ -25,9 +27,11 @@ import {
 } from "../_hooks/use-notifications";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { NativeSelect, NativeSelectOption } from "./ui/native-select";
+import { SelectField, SelectOption } from "./ui/select";
 import { AnnouncementEditor } from "./announcement-editor";
 export function NotificationManager() {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const { state, change, sort } = useTableState("-created_at");
   const [search, setSearch] = useState(state.q);
   useEffect(() => setSearch(state.q), [state.q]);
@@ -43,10 +47,12 @@ export function NotificationManager() {
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-semibold tracking-tight">Notifications</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {tr("Notifications")}
+        </h1>
         <Button onClick={() => setEditor({})}>
           <Plus />
-          New announcement
+          {tr("New announcement")}
         </Button>
       </div>
       <div className="flex flex-wrap gap-3">
@@ -59,30 +65,32 @@ export function NotificationManager() {
         >
           <Search className="absolute start-3 top-3 size-4 text-muted-foreground" />
           <Input
-            aria-label="Search notifications"
+            aria-label={tr("Search notifications")}
             className="ps-10"
-            placeholder="Search notifications…"
+            placeholder={tr("Search notifications…")}
             maxLength={120}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </form>
-        <NativeSelect
-          aria-label="Notification status"
+        <SelectField
+          aria-label={tr("Notification status")}
           value={state.status}
-          onChange={(e) => change({ status: e.target.value })}
+          onValueChange={(value) => change({ status: value })}
         >
-          <NativeSelectOption value="">All statuses</NativeSelectOption>
+          <SelectOption value="">{tr("All statuses")}</SelectOption>
           {["draft", "scheduled", "published", "cancelled"].map((status) => (
-            <NativeSelectOption key={status}>{status}</NativeSelectOption>
+            <SelectOption key={status} value={status}>
+              {tr(status)}
+            </SelectOption>
           ))}
-        </NativeSelect>
+        </SelectField>
       </div>
       {query.error && (
         <p role="alert" className="text-sm text-destructive">
           {query.error.message}
           <Button variant="ghost" onClick={() => void query.refetch()}>
-            Retry
+            {tr("Retry")}
           </Button>
         </p>
       )}
@@ -93,7 +101,7 @@ export function NotificationManager() {
               <th className="px-5 py-4">
                 <SortHeading
                   field="title"
-                  label="Message"
+                  label={tr("Message")}
                   sort={state.sort}
                   onSort={sort}
                 />
@@ -101,23 +109,23 @@ export function NotificationManager() {
               <th>
                 <SortHeading
                   field="status"
-                  label="Status"
+                  label={tr("Status")}
                   sort={state.sort}
                   onSort={sort}
                 />
               </th>
-              <th className="px-4">Audience</th>
-              <th className="px-4">Push status</th>
+              <th className="px-4">{tr("Audience")}</th>
+              <th className="px-4">{tr("Delivery status")}</th>
               <th className="px-4">
                 <SortHeading
                   field="created_at"
-                  label="Created"
+                  label={tr("Created")}
                   sort={state.sort}
                   onSort={sort}
                 />
               </th>
               <th>
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{tr("Actions")}</span>
               </th>
             </tr>
           </thead>
@@ -128,7 +136,7 @@ export function NotificationManager() {
                   colSpan={6}
                   className="h-36 text-center text-muted-foreground"
                 >
-                  Loading notifications…
+                  {tr("Loading notifications…")}
                 </td>
               </tr>
             )}
@@ -139,7 +147,7 @@ export function NotificationManager() {
                   className="h-40 text-center text-muted-foreground"
                 >
                   <Bell className="mx-auto mb-3 size-6" />
-                  No notifications yet.
+                  {tr("No notifications yet.")}
                 </td>
               </tr>
             )}
@@ -156,11 +164,13 @@ export function NotificationManager() {
                     {row.title}
                   </button>
                   <p className="mt-1 truncate text-xs text-muted-foreground">
-                    {row.automatic ? "Automatic update" : "Admin announcement"}
+                    {tr(
+                      row.automatic ? "Automatic update" : "Admin announcement",
+                    )}
                   </p>
                 </td>
                 <td className="px-4 capitalize text-muted-foreground">
-                  {row.status}
+                  {tr(row.status)}
                   {row.status === "scheduled" && row.scheduled_at && (
                     <p className="mt-1 text-xs">
                       {new Date(row.scheduled_at).toLocaleString()}
@@ -168,17 +178,31 @@ export function NotificationManager() {
                   )}
                 </td>
                 <td className="px-4 text-muted-foreground">
-                  {row.recipients} recipients
+                  {row.recipients} {tr("recipients")}
                 </td>
                 <td className="px-4 text-xs text-muted-foreground">
-                  <p>{row.push.provider_accepted ?? 0} provider accepted</p>
+                  <p>
+                    {tr("Push alerts")}: {row.push.provider_accepted ?? 0}{" "}
+                    {tr("provider accepted")}
+                  </p>
+                  <p>
+                    {tr("Email alerts")}: {row.email.smtp_accepted ?? 0}{" "}
+                    {tr("SMTP accepted")}
+                  </p>
+                  {Boolean(row.email.failed) && (
+                    <p className="text-destructive">
+                      {row.email.failed} {tr("email failed")}
+                    </p>
+                  )}
                   {Boolean(row.push.failed) && (
                     <p className="mt-1 text-destructive">
-                      {row.push.failed} failed
+                      {row.push.failed} {tr("failed")}
                     </p>
                   )}
                   {Boolean(row.push.unknown) && (
-                    <p>{row.push.unknown} unknown</p>
+                    <p>
+                      {row.push.unknown} {tr("unknown")}
+                    </p>
                   )}
                 </td>
                 <td className="whitespace-nowrap px-4 text-muted-foreground">
@@ -197,12 +221,12 @@ export function NotificationManager() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onSelect={() => setPreview(row)}>
-                        View details
+                        {tr("View details")}
                       </DropdownMenuItem>
                       {!row.automatic && row.status === "draft" && (
                         <>
                           <DropdownMenuItem onSelect={() => setEditor({ row })}>
-                            Edit draft
+                            {tr("Edit draft")}
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onSelect={() => {
@@ -211,7 +235,7 @@ export function NotificationManager() {
                               setPublishing(row);
                             }}
                           >
-                            Publish or schedule
+                            {tr("Publish or schedule")}
                           </DropdownMenuItem>
                         </>
                       )}
@@ -224,7 +248,7 @@ export function NotificationManager() {
                               setCancelling(row);
                             }}
                           >
-                            Cancel announcement
+                            {tr("Cancel announcement")}
                           </DropdownMenuItem>
                         )}
                     </DropdownMenuContent>
@@ -253,7 +277,7 @@ export function NotificationManager() {
       >
         <DialogContent aria-describedby={undefined}>
           <DialogTitle className="text-xl font-semibold">
-            {editor?.row ? "Edit announcement" : "New announcement"}
+            {editor?.row ? tr("Edit announcement") : tr("New announcement")}
           </DialogTitle>
           {editor && (
             <AnnouncementEditor
@@ -282,6 +306,10 @@ export function NotificationManager() {
             <p className="whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">
               {preview?.body_am}
             </p>
+            <h3 className="font-semibold">{preview?.title_om}</h3>
+            <p className="whitespace-pre-wrap text-sm text-muted-foreground">
+              {preview?.body_om}
+            </p>
             {preview?.destination_url && (
               <a
                 className="break-all text-sm underline"
@@ -296,9 +324,20 @@ export function NotificationManager() {
               {Object.entries(preview?.push ?? {}).map(([status, count]) => (
                 <div key={status}>
                   <dt className="text-muted-foreground">
-                    {status.replaceAll("_", " ")}
+                    {tr(status.replaceAll("_", " "))}
                   </dt>
                   <dd className="mt-1 font-semibold">{count}</dd>
+                </div>
+              ))}
+            </dl>
+            <h3 className="text-sm font-semibold">{tr("Email delivery")}</h3>
+            <dl className="grid grid-cols-2 gap-3 text-xs">
+              {Object.entries(preview?.email ?? {}).map(([status, count]) => (
+                <div key={status}>
+                  <dt className="text-muted-foreground">
+                    {tr(status.replaceAll("_", " "))}
+                  </dt>
+                  <dd>{count}</dd>
                 </div>
               ))}
             </dl>
@@ -313,16 +352,16 @@ export function NotificationManager() {
       >
         <DialogContent aria-describedby="publish-description">
           <DialogTitle className="text-xl font-semibold">
-            Publish announcement
+            {tr("Publish announcement")}
           </DialogTitle>
           <DialogDescription
             id="publish-description"
             className="mt-3 text-sm text-muted-foreground"
           >
-            Every passenger will receive this announcement.
+            {tr("Every passenger will receive this announcement.")}
           </DialogDescription>
           <label className="mt-6 grid gap-2 text-sm">
-            Schedule (leave empty to send now)
+            {tr("Schedule (leave empty to send now)")}
             <Input
               type="datetime-local"
               value={date}
@@ -330,7 +369,9 @@ export function NotificationManager() {
             />
           </label>
           <div className="mt-6 flex justify-end">
-            <Button onClick={() => setConfirm(true)}>Review & confirm</Button>
+            <Button onClick={() => setConfirm(true)}>
+              {tr("Review & confirm")}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -338,7 +379,9 @@ export function NotificationManager() {
         open={confirm}
         onOpenChange={setConfirm}
         title={
-          date ? "Schedule for all passengers?" : "Send to all passengers?"
+          date
+            ? tr("Schedule for all passengers?")
+            : tr("Send to all passengers?")
         }
         description={
           publishing
@@ -370,8 +413,8 @@ export function NotificationManager() {
         onOpenChange={(open) => {
           if (!open) setCancelling(undefined);
         }}
-        title="Cancel announcement?"
-        description="It will remain in history and will not be sent."
+        title={tr("Cancel announcement?")}
+        description={tr("It will remain in history and will not be sent.")}
         pending={write.isPending}
         error={write.error?.message}
         onConfirm={() => {

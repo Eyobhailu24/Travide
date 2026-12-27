@@ -1,16 +1,8 @@
 from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter
-from pydantic import ConfigDict, Field
-from sqlalchemy import select, update
-from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-from sqlalchemy.exc import IntegrityError
-
 from app.api.dependencies import Db
 from app.core.database import utc_now
-from app.modules.notifications.services.events import enqueue_event
 from app.core.pagination import PageQuery, SortOrder, paginate
 from app.core.problems import Problem
 from app.modules.audit.service import record_event
@@ -23,6 +15,7 @@ from app.modules.boarding_locations.terminal_models import (
 )
 from app.modules.boarding_locations.terminal_repository import latest_approved_terminal
 from app.modules.media.models import TerminalPhoto
+from app.modules.notifications.services.events import enqueue_event
 from app.modules.transit_routes.routes.dependencies import (
     Archiver,
     PageCursor,
@@ -31,6 +24,12 @@ from app.modules.transit_routes.routes.dependencies import (
     Submitter,
 )
 from app.modules.transit_routes.schemas import ReviewInput, VersionInput
+from fastapi import APIRouter
+from pydantic import ConfigDict, Field
+from sqlalchemy import select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.exc import IntegrityError
 
 router = APIRouter(tags=["Standalone terminal submissions"])
 EDITABLE = ("draft", "changes_requested")
@@ -254,6 +253,8 @@ def approve_terminal(revision_id: UUID, body: VersionInput, db: Db, actor: Revie
         db,
         key=f"terminal.approved:{row.id}",
         title="Terminal updated",
+        title_om="Buufanni haaromfameera",
+        body_om=f"{row.name}: haaromsi mirkanaa’e jira. Imala dura iddoo itti yaabbattu ilaali.",
         title_am="ተርሚናል ተዘምኗል",
         body=f"{row.name} has an approved update. View its boarding location before travelling.",
         body_am=f"{row.name} የተረጋገጠ ዝማኔ አለው። ከመጓዝዎ በፊት መሳፈሪያውን ይመልከቱ።",
@@ -293,6 +294,8 @@ def archive_terminal(terminal_id: UUID, db: Db, actor: Archiver):
             db,
             key=f"terminal.archived:{row.id}",
             title="Terminal unavailable",
+            title_om="Buufanni hin argamu",
+            body_om="Buufanni tokko tajaajila keessaa baafameera. Imala dura iddoo yaabbannoo mirkaneessi.",
             title_am="ተርሚናሉ አይገኝም",
             body="A terminal has been withdrawn. Check boarding locations before travelling.",
             body_am="ተርሚናል ተሰርዟል። ከመጓዝዎ በፊት መሳፈሪያዎችን ያረጋግጡ።",

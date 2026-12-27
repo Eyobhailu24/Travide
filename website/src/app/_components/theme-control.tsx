@@ -1,22 +1,22 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
+
 import { Moon, Sun } from "lucide-react";
 import { useThemeMode } from "@/styles/theme";
 import { Button } from "./ui/button";
 export function ThemeControl({ am = false }: { am?: boolean }) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const { dark, setMode } = useThemeMode();
-  const label = am
-    ? "ገጽታ ቀይር"
-    : dark
-      ? "Switch to light mode"
-      : "Switch to dark mode";
+  const label = dark ? "Switch to light mode" : "Switch to dark mode";
   return (
     <Button
       type="button"
       variant="ghost"
       size="icon"
       className="relative size-10 rounded-xl"
-      aria-label={label}
-      title={label}
+      aria-label={tr(label)}
+      title={tr(label)}
       onClick={() => setMode(dark ? "light" : "dark")}
     >
       <Sun

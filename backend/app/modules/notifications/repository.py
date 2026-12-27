@@ -1,11 +1,13 @@
-from datetime import datetime, UTC
-from sqlalchemy import func, select
+from datetime import UTC, datetime
+
 from app.core.problems import Problem
 from app.modules.notifications.models import (
+    EmailDelivery,
     NotificationEvent,
     NotificationRecipient,
     PushDelivery,
 )
+from sqlalchemy import func, select
 
 
 def find_event(db, event_id):
@@ -29,8 +31,10 @@ def event_view(row):
             "id",
             "title",
             "title_am",
+            "title_om",
             "body",
             "body_am",
+            "body_om",
             "category",
             "target_kind",
             "target_id",
@@ -110,6 +114,13 @@ def delivery_counts(db, event_id):
             .where(NotificationRecipient.event_id == event_id)
         ),
         "push": counts,
+        "email": dict(
+            db.execute(
+                select(EmailDelivery.status, func.count())
+                .where(EmailDelivery.event_id == event_id)
+                .group_by(EmailDelivery.status)
+            ).all()
+        ),
     }
 
 
@@ -129,6 +140,7 @@ def admin_page(db, page, page_size, status, q, sort):
         statement = statement.where(
             NotificationEvent.title.icontains(q, autoescape=True)
             | NotificationEvent.title_am.icontains(q, autoescape=True)
+            | NotificationEvent.title_om.icontains(q, autoescape=True)
         )
     total = db.scalar(select(func.count()).select_from(statement.subquery()))
     pages = max(1, (total + page_size - 1) // page_size)

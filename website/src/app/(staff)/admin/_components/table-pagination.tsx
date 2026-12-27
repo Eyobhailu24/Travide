@@ -1,6 +1,8 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
+
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { NativeSelect, NativeSelectOption } from "./ui/native-select";
+import { SelectField, SelectOption } from "./ui/select";
 import { Button } from "./ui/button";
 export function TablePagination({
   page,
@@ -17,6 +19,8 @@ export function TablePagination({
   pending?: boolean;
   change: (values: Record<string, string | number>) => void;
 }) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const pages = Array.from(
     new Set(
       [1, page - 1, page, page + 1, pageCount].filter(
@@ -29,29 +33,33 @@ export function TablePagination({
       <div className="flex items-center gap-3">
         <span>
           {total
-            ? `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} of ${total}`
-            : "0 records"}
+            ? tr("{start}–{end} of {total}", {
+                start: (page - 1) * pageSize + 1,
+                end: Math.min(page * pageSize, total),
+                total,
+              })
+            : tr("0 records")}
         </span>
         <label className="flex items-center gap-2">
-          <span className="sr-only">Rows per page</span>
-          <NativeSelect
-            aria-label="Rows per page"
+          <span className="sr-only">{tr("Rows per page")}</span>
+          <SelectField
+            aria-label={tr("Rows per page")}
             className="rounded-lg border-0 bg-background px-2 text-xs outline-none"
             value={pageSize}
-            onChange={(e) => change({ page_size: e.target.value })}
+            onValueChange={(value) => change({ page_size: value })}
           >
             {[10, 25, 50, 100].map((n) => (
-              <NativeSelectOption key={n}>{n}</NativeSelectOption>
+              <SelectOption key={n}>{n}</SelectOption>
             ))}
-          </NativeSelect>
-          <span>per page</span>
+          </SelectField>
+          <span>{tr("per page")}</span>
         </label>
       </div>
-      <nav aria-label="Pagination" className="flex items-center gap-1">
+      <nav aria-label={tr("Pagination")} className="flex items-center gap-1">
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Previous page"
+          aria-label={tr("Previous page")}
           disabled={page <= 1 || pending}
           onClick={() => change({ page: page - 1 })}
         >
@@ -66,7 +74,7 @@ export function TablePagination({
               variant={n === page ? "default" : "ghost"}
               size="icon-sm"
               aria-current={n === page ? "page" : undefined}
-              aria-label={`Page ${n}`}
+              aria-label={tr("Page {page}", { page: n })}
               disabled={pending}
               onClick={() => change({ page: n })}
             >
@@ -77,7 +85,7 @@ export function TablePagination({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Next page"
+          aria-label={tr("Next page")}
           disabled={page >= pageCount || pending}
           onClick={() => change({ page: page + 1 })}
         >

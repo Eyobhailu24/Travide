@@ -10,8 +10,10 @@ export type Announcement = {
   id: string;
   title: string;
   title_am: string;
+  title_om: string | null;
   body: string;
   body_am: string;
+  body_om: string | null;
   destination_url: string | null;
   status: string;
   automatic: boolean;
@@ -19,12 +21,15 @@ export type Announcement = {
   created_at: string;
   recipients: number;
   push: Record<string, number>;
+  email: Record<string, number>;
 };
 export type AnnouncementForm = {
   title: string;
   title_am: string;
+  title_om: string | null;
   body: string;
   body_am: string;
+  body_om: string | null;
   destination_url: string | null;
 };
 export function useNotifications(filters: {

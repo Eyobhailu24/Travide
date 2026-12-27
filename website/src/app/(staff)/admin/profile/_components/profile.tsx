@@ -1,4 +1,6 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
+
 import { useState } from "react";
 import { UserRound, ShieldCheck, LockKeyhole, SunMoon } from "lucide-react";
 import { useProfile } from "../_hooks/use-profile";
@@ -15,15 +17,19 @@ const tabs = [
   { id: "appearance", label: "Appearance", Icon: SunMoon },
 ];
 export function Profile() {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const profile = useProfile();
   const [tab, setTab] = useState("details");
   return (
     <section className="space-y-7">
-      <h1 className="text-3xl font-semibold tracking-tight">My profile</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">
+        {tr("My profile")}
+      </h1>
       <div className="grid items-start gap-6 lg:grid-cols-[240px_1fr]">
         <Card className="gap-0 p-3">
           <nav
-            aria-label="Profile sections"
+            aria-label={tr("Profile sections")}
             className="flex flex-wrap gap-1 lg:flex-col"
           >
             {tabs.map(({ id, label, Icon }) => (
@@ -35,7 +41,7 @@ export function Profile() {
                 onClick={() => setTab(id)}
               >
                 <Icon />
-                {label}
+                {tr(label)}
               </Button>
             ))}
           </nav>
@@ -43,13 +49,15 @@ export function Profile() {
         <Card>
           <CardContent className="pt-6">
             {profile.isPending && (
-              <p className="text-sm text-muted-foreground">Loading profile…</p>
+              <p className="text-sm text-muted-foreground">
+                {tr("Loading profile…")}
+              </p>
             )}
             {profile.error && (
               <p role="alert" className="text-sm text-destructive">
                 {profile.error.message}
                 <Button variant="ghost" onClick={() => void profile.refetch()}>
-                  Retry
+                  {tr("Retry")}
                 </Button>
               </p>
             )}
@@ -65,9 +73,9 @@ export function Profile() {
                 {tab === "appearance" && (
                   <div className="flex items-center justify-between gap-4">
                     <div>
-                      <h2 className="font-semibold">Color theme</h2>
+                      <h2 className="font-semibold">{tr("Color theme")}</h2>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        Your preference on this browser.
+                        {tr("Your preference on this browser.")}
                       </p>
                     </div>
                     <ThemeControl />

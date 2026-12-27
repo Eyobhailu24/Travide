@@ -1,3 +1,4 @@
+import { localize } from "../../i18n/catalog";
 import { useState } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
@@ -17,6 +18,8 @@ import { NotificationRow } from "./components/notification-row";
 export function Notifications({
   navigation,
 }: NativeStackScreenProps<RootStack, "Notifications">) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const p = usePalette();
   const am = useStrings().locale === "am";
   const [unread, setUnread] = useState(false);
@@ -45,11 +48,11 @@ export function Notifications({
                 letterSpacing: -0.8,
               }}
             >
-              {am ? "ማሳወቂያዎች" : "Your updates."}
+              {tr("Your updates.")}
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={am ? "የማሳወቂያ ቅንብሮች" : "Notification settings"}
+              accessibilityLabel={tr("Notification settings")}
               onPress={() => navigation.navigate("NotificationSettings")}
               style={{ padding: 10 }}
             >
@@ -76,7 +79,7 @@ export function Notifications({
                     fontWeight: "600",
                   }}
                 >
-                  {value ? (am ? "ያልተነበቡ" : "Unread") : am ? "ሁሉም" : "All"}
+                  {value ? tr("Unread") : tr("All")}
                 </Text>
               </Pressable>
             ))}
@@ -87,7 +90,7 @@ export function Notifications({
               style={{ marginLeft: "auto", paddingVertical: 12 }}
             >
               <Text style={{ fontSize: 12, color: p.muted }}>
-                {am ? "ሁሉንም እንደተነበበ ምልክት አድርግ" : "Mark all read"}
+                {tr("Mark all read")}
               </Text>
             </Pressable>
           </View>
@@ -97,7 +100,7 @@ export function Notifications({
               accessibilityRole="button"
             >
               <Text accessibilityRole="alert" style={{ color: p.error }}>
-                {inbox.error} · {am ? "እንደገና ሞክር" : "Retry"}
+                {tr(inbox.error)} · {tr("Retry")}
               </Text>
             </Pressable>
           )}
@@ -110,23 +113,17 @@ export function Notifications({
             navigation.navigate("NotificationDetail", { id: item.id })
           }
           onLongPress={() =>
-            Alert.alert(am ? item.title_am : item.title, undefined, [
+            Alert.alert(localize(item, "title", uiLocale), undefined, [
               {
-                text: item.read_at
-                  ? am
-                    ? "እንዳልተነበበ አድርግ"
-                    : "Mark unread"
-                  : am
-                    ? "እንደተነበበ አድርግ"
-                    : "Mark read",
+                text: item.read_at ? tr("Mark unread") : tr("Mark read"),
                 onPress: () => void inbox.mark(item.id, !item.read_at),
               },
               {
-                text: am ? "አስወግድ" : "Dismiss",
+                text: tr("Dismiss"),
                 style: "destructive",
                 onPress: () => void inbox.dismiss(item.id),
               },
-              { text: am ? "ሰርዝ" : "Cancel", style: "cancel" },
+              { text: tr("Cancel"), style: "cancel" },
             ])
           }
         />
@@ -140,14 +137,12 @@ export function Notifications({
             <Text
               style={{ color: p.foreground, fontWeight: "600", fontSize: 18 }}
             >
-              {am ? "ሁሉንም አይተዋል።" : "You’re all caught up."}
+              {tr("You’re all caught up.")}
             </Text>
             <Text
               style={{ color: p.muted, textAlign: "center", lineHeight: 21 }}
             >
-              {am
-                ? "የተረጋገጡ መስመሮችና ሌሎች ዝማኔዎች እዚህ ይታያሉ።"
-                : "Approved routes and other updates appear here."}
+              {tr("Approved routes and other updates appear here.")}
             </Text>
           </View>
         ) : undefined
@@ -161,7 +156,7 @@ export function Notifications({
             style={{ padding: 18, alignItems: "center" }}
           >
             <Text style={{ color: p.foreground, fontWeight: "600" }}>
-              {am ? "ተጨማሪ አሳይ" : "Load more"}
+              {tr("Load more")}
             </Text>
           </Pressable>
         ) : undefined

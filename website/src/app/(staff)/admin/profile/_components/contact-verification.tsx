@@ -1,10 +1,14 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
+
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { useProfileWrite, type ProfileData } from "../_hooks/use-profile";
 export function ContactVerification({ profile }: { profile: ProfileData }) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const [email, setEmail] = useState(profile.email);
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [codes, setCodes] = useState({ email: "", phone: "" });
@@ -18,7 +22,7 @@ export function ContactVerification({ profile }: { profile: ProfileData }) {
             htmlFor={channel}
             className="flex items-center gap-2 text-sm font-medium"
           >
-            {channel === "email" ? "Email address" : "Phone number"}
+            {channel === "email" ? tr("Email address") : tr("Phone number")}
             {profile[
               channel === "email" ? "email_verified" : "phone_verified"
             ] &&
@@ -59,7 +63,7 @@ export function ContactVerification({ profile }: { profile: ProfileData }) {
                 )
               }
             >
-              {sent[channel] ? "Resend code" : "Send code"}
+              {sent[channel] ? tr("Resend code") : tr("Send code")}
             </Button>
           </div>
           {sent[channel] && (
@@ -80,7 +84,7 @@ export function ContactVerification({ profile }: { profile: ProfileData }) {
                 aria-label={`${channel} verification code`}
                 autoComplete="one-time-code"
                 inputMode="numeric"
-                placeholder="6-digit code"
+                placeholder={tr("6-digit code")}
                 required
                 pattern="[0-9]{6}"
                 maxLength={6}
@@ -92,7 +96,7 @@ export function ContactVerification({ profile }: { profile: ProfileData }) {
                   })
                 }
               />
-              <Button disabled={write.isPending}>Verify</Button>
+              <Button disabled={write.isPending}>{tr("Verify")}</Button>
             </form>
           )}
         </div>
@@ -104,7 +108,7 @@ export function ContactVerification({ profile }: { profile: ProfileData }) {
       )}
       {write.isSuccess && (
         <p role="status" className="text-sm text-muted-foreground">
-          Updated.
+          {tr("Updated.")}
         </p>
       )}
     </div>

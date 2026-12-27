@@ -23,6 +23,8 @@ import { useScreenMotion } from "./hooks/use-screen-motion";
 export function JourneySearch({
   navigation,
 }: NativeStackScreenProps<RootStack, "JourneySearch">) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const p = usePalette();
   const bottomInset = useFloatingNavigationInset();
   const am = useStrings().locale === "am";
@@ -86,17 +88,15 @@ export function JourneySearch({
                     fontWeight: "500",
                   }}
                 >
-                  {am ? "አሁን ያሉበት" : "Your starting point"}
+                  {tr("Your starting point")}
                 </Text>
                 <Ionicons name="chevron-down" size={15} color={p.muted} />
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={
-                  am
-                    ? `ማሳወቂያዎች ${unreadCount}`
-                    : `Notifications, ${unreadCount} unread`
-                }
+                accessibilityLabel={tr("Notifications, {count} unread", {
+                  count: unreadCount,
+                })}
                 onPress={() => navigation.navigate("Notifications")}
                 style={{
                   height: 42,
@@ -136,7 +136,7 @@ export function JourneySearch({
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={am ? "መለያ" : "Your account"}
+                accessibilityLabel={tr("Your account")}
                 onPress={() => navigation.navigate("Profile")}
                 style={{
                   height: 38,
@@ -168,7 +168,7 @@ export function JourneySearch({
                   fontWeight: "700",
                 }}
               >
-                {am ? "አዲስ አበባ" : "MOVE AROUND ADDIS"}
+                {tr("MOVE AROUND ADDIS")}
               </Text>
               <Text
                 accessibilityRole="header"
@@ -180,7 +180,7 @@ export function JourneySearch({
                   marginTop: 5,
                 }}
               >
-                {am ? "ጉዞዎ ከዚህ ይጀምራል።" : "Your city. Your way."}
+                {tr("Your city. Your way.")}
               </Text>
             </View>
             <Pressable
@@ -207,7 +207,7 @@ export function JourneySearch({
                   flex: 1,
                 }}
               >
-                {am ? "ወዴት?" : "Where to?"}
+                {tr("Where to?")}
               </Text>
               <Ionicons name="arrow-forward" size={23} color={p.foreground} />
             </Pressable>
@@ -267,7 +267,7 @@ export function JourneySearch({
                       {item.label}
                     </Text>
                     <Text style={{ fontSize: 12, color: p.muted }}>
-                      {am ? "የቅርብ ጊዜ መድረሻ" : "Recent destination"}
+                      {tr("Recent destination")}
                     </Text>
                   </View>
                   <Ionicons name="chevron-forward" color={p.muted} size={17} />
@@ -285,19 +285,19 @@ export function JourneySearch({
                 color: p.foreground,
               }}
             >
-              {am ? "መንገድዎን ያግኙ" : "Find your way"}
+              {tr("Find your way")}
             </Text>
             <View style={{ flexDirection: "row", gap: 12, marginTop: 15 }}>
               {(
                 [
                   {
                     icon: "bus-outline",
-                    title: am ? "ሚኒባስ ታክሲ" : "Minibus taxi",
+                    title: tr("Minibus taxi"),
                   },
-                  { icon: "bus", title: am ? "አውቶቡስ" : "City bus" },
+                  { icon: "bus", title: tr("City bus") },
                   {
                     icon: "navigate-outline",
-                    title: am ? "መስመሮች" : "All routes",
+                    title: tr("All routes"),
                   },
                 ] as const
               ).map((item) => (
@@ -377,12 +377,10 @@ export function JourneySearch({
                 <Text
                   style={{ color: "#fff", fontWeight: "700", fontSize: 22 }}
                 >
-                  {am ? "አዲስን ይወቁ።" : "A little local knowledge."}
+                  {tr("A little local knowledge.")}
                 </Text>
                 <Text style={{ color: "#eee", fontSize: 13 }}>
-                  {am
-                    ? "መሳፈሪያዎን ከመሄድዎ በፊት ይወቁ።"
-                    : "Know where to board before you head out."}
+                  {tr("Know where to board before you head out.")}
                 </Text>
               </View>
             </ImageBackground>
@@ -403,7 +401,7 @@ export function JourneySearch({
             >
               <Ionicons name="map-outline" size={24} color={p.foreground} />
               <Text style={{ color: p.foreground, flex: 1, fontWeight: "600" }}>
-                {am ? "የመሪ ስራ ቦታ" : "Open guider workspace"}
+                {tr("Open guider workspace")}
               </Text>
               <Ionicons name="arrow-forward" size={18} color={p.foreground} />
             </Pressable>

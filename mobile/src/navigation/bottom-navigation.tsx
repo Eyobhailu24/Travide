@@ -54,6 +54,8 @@ export function BottomNavigation({
   navigate: (screen: keyof RootStack) => void;
   reducedMotion: boolean;
 }) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const colors = usePalette();
   const night = useThemePreference().dark;
   const layout = useFloatingNavigationLayout();
@@ -119,7 +121,7 @@ export function BottomNavigation({
     >
       <View
         accessibilityRole="tablist"
-        accessibilityLabel={am ? "ዋና አሰሳ" : "Main navigation"}
+        accessibilityLabel={tr("Main navigation")}
         style={{
           width: layout.width,
           height: layout.height,
@@ -151,13 +153,13 @@ export function BottomNavigation({
         />
         {items.map((item) => {
           const selected = active === item.route;
-          const label = am ? item.am : item.label;
+          const label = tr(item.label);
           const color = selected ? colors.foreground : colors.muted;
           return (
             <Pressable
               key={item.route}
               accessibilityRole="tab"
-              accessibilityLabel={label}
+              accessibilityLabel={tr(label)}
               accessibilityState={{ selected }}
               onPress={() => {
                 if (!selected) navigate(item.route);
@@ -187,7 +189,7 @@ export function BottomNavigation({
                   fontSize: am ? 11 : 12,
                 }}
               >
-                {label}
+                {tr(label)}
               </Text>
             </Pressable>
           );

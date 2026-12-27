@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { AppState, Platform } from "react-native";
+import { AppState, Linking, Platform } from "react-native";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import { requireOptionalNativeModule } from "expo";
 import * as SecureStore from "expo-secure-store";
@@ -56,6 +56,23 @@ export function NotificationProvider({
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [pushStatus, setPushStatus] = useState(native ? "unknown" : "preview");
   const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    const open = (url: string | null | undefined) => {
+      const match = url?.match(
+        /^travide:\/\/notifications\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})\/?$/i,
+      );
+      if (active && match) setPendingId(match[1]);
+    };
+    void Linking.getInitialURL()
+      .then(open)
+      .catch(() => undefined);
+    const listener = Linking.addEventListener("url", ({ url }) => open(url));
+    return () => {
+      active = false;
+      listener.remove();
+    };
+  }, []);
   const refresh = useCallback(async () => {
     if (!token) return;
     try {

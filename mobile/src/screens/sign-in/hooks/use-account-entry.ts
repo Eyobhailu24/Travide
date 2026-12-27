@@ -1,13 +1,20 @@
+import { useStrings } from "../../../i18n/strings";
 import { useState } from "react";
 
 import { register, type SocialProvider } from "../../../api/account";
 import { request } from "../../../api/client";
-import { exchangeSocial, openSocial, type SocialHandoff } from "../../../api/social";
+import {
+  exchangeSocial,
+  openSocial,
+  type SocialHandoff,
+} from "../../../api/social";
 import { useSession } from "../../../session/session-provider";
 
 type Mode = "login" | "signup" | "reset" | "social";
 
-export function useAccountEntry(locale: "en" | "am") {
+export function useAccountEntry(locale: "en" | "am" | "om") {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const { signIn, accept } = useSession();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
@@ -22,29 +29,57 @@ export function useAccountEntry(locale: "en" | "am") {
   const [message, setMessage] = useState("");
 
   async function action(run: () => Promise<void>) {
-    setBusy(true); setError(""); setMessage("");
-    try { await run(); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : "Something went wrong."); }
-    finally { setBusy(false); }
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await run();
+    } catch (failure) {
+      setError(
+        failure instanceof Error ? failure.message : "Something went wrong.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function changeMode(next: Mode) { setMode(next); setError(""); setMessage(""); setResetSent(false); }
-  const identifier = { email: email.trim(), phone: phone.trim(), display_name: name.trim(), locale };
+  function changeMode(next: Mode) {
+    setMode(next);
+    setError("");
+    setMessage("");
+    setResetSent(false);
+  }
+  const identifier = {
+    email: email.trim(),
+    phone: phone.trim(),
+    display_name: name.trim(),
+    locale,
+  };
 
   function submit() {
     return action(async () => {
-      if (mode === "login") return signIn({ email: identifier.email, password });
-      if (mode === "signup") return accept(await register({ ...identifier, password }));
+      if (mode === "login")
+        return signIn({ email: identifier.email, password });
+      if (mode === "signup")
+        return accept(await register({ ...identifier, password }));
       if (mode === "social" && proof) {
         const result = await exchangeSocial(proof, identifier);
         if ("access_token" in result) return accept(result);
       }
       if (mode === "reset" && !resetSent) {
-        await request("/accounts/password-reset-codes", { method: "POST", body: { email: identifier.email } });
-        setResetSent(true); setMessage(locale === "am" ? "መለያው ካለ የማረጋገጫ ኮድ ተልኳል።" : "If an account exists, a code was sent.");
+        await request("/accounts/password-reset-codes", {
+          method: "POST",
+          body: { email: identifier.email },
+        });
+        setResetSent(true);
+        setMessage(tr("If an account exists, a code was sent."));
       } else if (mode === "reset") {
-        await request("/accounts/password-reset", { method: "POST", body: { email: identifier.email, code, password } });
-        changeMode("login"); setMessage(locale === "am" ? "የይለፍ ቃል ተቀይሯል። ለመቀጠል ይግቡ።" : "Password changed. Sign in to continue.");
+        await request("/accounts/password-reset", {
+          method: "POST",
+          body: { email: identifier.email, code, password },
+        });
+        changeMode("login");
+        setMessage(tr("Password changed. Sign in to continue."));
       }
     });
   }
@@ -55,10 +90,31 @@ export function useAccountEntry(locale: "en" | "am") {
       if (!handoff) return;
       const result = await exchangeSocial(handoff);
       if ("access_token" in result) return accept(result);
-      setProof(handoff); setEmail(result.email ?? ""); setName(result.display_name ?? ""); setMode("social");
+      setProof(handoff);
+      setEmail(result.email ?? "");
+      setName(result.display_name ?? "");
+      setMode("social");
     });
   }
 
-  return { mode, changeMode, email, setEmail, phone, setPhone, name, setName, password, setPassword, code, setCode,
-    resetSent, busy, error, message, submit, social };
+  return {
+    mode,
+    changeMode,
+    email,
+    setEmail,
+    phone,
+    setPhone,
+    name,
+    setName,
+    password,
+    setPassword,
+    code,
+    setCode,
+    resetSent,
+    busy,
+    error,
+    message,
+    submit,
+    social,
+  };
 }

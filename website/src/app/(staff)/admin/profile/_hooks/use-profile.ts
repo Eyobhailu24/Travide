@@ -1,12 +1,13 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useLocale } from "@/i18n/locale-provider";
 import { request } from "@/api/client";
 export type ProfileData = {
   display_name: string;
   email: string;
   phone: string | null;
-  locale: "en" | "am";
+  locale: "en" | "am" | "om";
   email_verified: boolean;
   phone_verified: boolean;
 };
@@ -37,6 +38,7 @@ export function useIdentities() {
   });
 }
 export function useProfileWrite() {
+  const { setLocale } = useLocale();
   const client = useQueryClient();
   const router = useRouter();
   return useMutation({
@@ -58,6 +60,10 @@ export function useProfileWrite() {
         client.clear();
         router.replace("/admin/sign-in");
       } else {
+        const locale = (
+          operation.body as { locale?: ProfileData["locale"] } | undefined
+        )?.locale;
+        if (locale) setLocale(locale);
         void client.invalidateQueries({ queryKey: ["staff-profile"] });
         void client.invalidateQueries({ queryKey: ["staff-sessions"] });
         router.refresh();

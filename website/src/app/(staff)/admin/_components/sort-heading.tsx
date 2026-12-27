@@ -1,4 +1,6 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
+
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { Button } from "./ui/button";
 export function SortHeading({
@@ -12,6 +14,8 @@ export function SortHeading({
   sort: string;
   onSort: (field: string) => void;
 }) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const active = sort.replace(/^-/, "") === field;
   return (
     <Button
@@ -21,7 +25,7 @@ export function SortHeading({
       aria-label={`${label}: ${active ? (sort.startsWith("-") ? "descending" : "ascending") : "unsorted"}. Sort column`}
       onClick={() => onSort(field)}
     >
-      {label}
+      {tr(label)}
       {active ? (
         sort.startsWith("-") ? (
           <ArrowDown size={13} />

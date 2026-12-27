@@ -1,7 +1,8 @@
 from datetime import datetime
+
+from app.core.database import Base, utc_now
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
-from app.core.database import Base, utc_now
 
 
 class NotificationEvent(Base):
@@ -11,8 +12,13 @@ class NotificationEvent(Base):
     dedupe_key: Mapped[str] = mapped_column(String(160), unique=True)
     title: Mapped[str] = mapped_column(String(120))
     title_am: Mapped[str] = mapped_column(String(120))
+    title_om: Mapped[str | None] = mapped_column(String(120))
     body: Mapped[str] = mapped_column(Text)
     body_am: Mapped[str] = mapped_column(Text)
+    body_om: Mapped[str | None] = mapped_column(Text)
+    email_requested: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="0"
+    )
     category: Mapped[str] = mapped_column(String(20))
     target_kind: Mapped[str] = mapped_column(String(20), default="announcement")
     target_id: Mapped[str | None] = mapped_column(String(36))
@@ -49,6 +55,9 @@ class NotificationRecipient(Base):
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     dismissed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     push_enqueued: Mapped[bool] = mapped_column(Boolean, default=False)
+    email_enqueued: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="0"
+    )
 
 
 class NotificationPreference(Base):
@@ -57,6 +66,15 @@ class NotificationPreference(Base):
     routes: Mapped[bool] = mapped_column(Boolean, default=True)
     announcements: Mapped[bool] = mapped_column(Boolean, default=True)
     account: Mapped[bool] = mapped_column(Boolean, default=True)
+    email_routes: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="1"
+    )
+    email_announcements: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="1"
+    )
+    email_account: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="1"
+    )
 
 
 class PushDevice(Base):
@@ -86,6 +104,24 @@ class PushDelivery(Base):
     status: Mapped[str] = mapped_column(String(20), default="queued")
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     receipt_id: Mapped[str | None] = mapped_column(String(100))
+    error_code: Mapped[str | None] = mapped_column(String(80))
+    next_attempt_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+
+
+class EmailDelivery(Base):
+    __tablename__ = "email_deliveries"
+    __table_args__ = (Index("ix_email_deliveries_due", "status", "next_attempt_at"),)
+    event_id: Mapped[str] = mapped_column(
+        ForeignKey("notification_events.id"), primary_key=True
+    )
+    account_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), primary_key=True)
+    status: Mapped[str] = mapped_column(String(20), default="queued")
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
     error_code: Mapped[str | None] = mapped_column(String(80))
     next_attempt_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now

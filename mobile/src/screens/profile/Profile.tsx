@@ -10,6 +10,8 @@ import { useSession } from "../../session/session-provider";
 export function Profile({
   navigation,
 }: NativeStackScreenProps<RootStack, "Profile">) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const p = usePalette();
   const bottomInset = useFloatingNavigationInset();
   const am = useStrings().locale === "am";
@@ -18,37 +20,37 @@ export function Profile({
     {
       route: "Notifications",
       icon: "notifications-outline",
-      label: am ? "ማሳወቂያዎች" : "Notifications",
+      label: tr("Notifications"),
     },
     {
       route: "PersonalDetails",
       icon: "person-outline",
-      label: am ? "የግል መረጃ" : "Personal details",
+      label: tr("Personal details"),
     },
     {
       route: "ContactVerification",
       icon: "checkmark-circle-outline",
-      label: am ? "ኢሜይል እና ስልክ" : "Email & phone verification",
+      label: tr("Email & phone verification"),
     },
     {
       route: "AppearanceSettings",
       icon: "contrast-outline",
-      label: am ? "ገጽታ እና ቋንቋ" : "Appearance & language",
+      label: tr("Appearance & language"),
     },
     {
       route: "ChangePassword",
       icon: "lock-closed-outline",
-      label: am ? "የይለፍ ቃል ቀይር" : "Change password",
+      label: tr("Change password"),
     },
     {
       route: "LinkedAccounts",
       icon: "link-outline",
-      label: am ? "የተገናኙ መለያዎች" : "Linked sign-in methods",
+      label: tr("Linked sign-in methods"),
     },
     {
       route: "AccountSettings",
       icon: "settings-outline",
-      label: am ? "የመለያ ቅንብሮች" : "Manage account",
+      label: tr("Manage account"),
     },
   ] as const;
   return (
@@ -102,9 +104,7 @@ export function Profile({
       </View>
       {session?.access.state === "verification_required" && (
         <Text style={{ color: p.muted, lineHeight: 22, paddingBottom: 8 }}>
-          {am
-            ? "ጉዞ ለመፈለግ ኢሜይልና ስልክዎን ያረጋግጡ።"
-            : "Verify your email and phone to start searching for journeys."}
+          {tr("Verify your email and phone to start searching for journeys.")}
         </Text>
       )}
       {items.map(({ route, icon, label }) => (
@@ -132,7 +132,7 @@ export function Profile({
               fontWeight: "600",
             }}
           >
-            {label}
+            {tr(label)}
           </Text>
           <Ionicons name="chevron-forward" size={17} color={p.muted} />
         </Pressable>
@@ -148,7 +148,7 @@ export function Profile({
         }}
       >
         <Text style={{ color: p.foreground, fontWeight: "600" }}>
-          {am ? "ውጣ" : "Sign out"}
+          {tr("Sign out")}
         </Text>
       </Pressable>
     </ScrollView>

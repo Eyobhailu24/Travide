@@ -1,4 +1,5 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
 
 import { useState } from "react";
 
@@ -19,6 +20,8 @@ import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
 
 export function TransferManager() {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const { state, change } = useTableState("-updated_at");
   const [editing, setEditing] = useState<TransferLink>();
   const [archiving, setArchiving] = useState<string>();
@@ -53,13 +56,13 @@ export function TransferManager() {
   return (
     <section className="space-y-6">
       <h1 className="text-3xl font-semibold tracking-tight">
-        Verified transfers
+        {tr("Verified transfers")}
       </h1>
       <div className="flex flex-wrap gap-3">
         <Input
-          aria-label="Search walking instructions"
+          aria-label={tr("Search walking instructions")}
           className="max-w-md"
-          placeholder="Search walking instructions…"
+          placeholder={tr("Search walking instructions…")}
           defaultValue={state.q}
           onKeyDown={(e) => {
             if (e.key === "Enter") change({ q: e.currentTarget.value.trim() });
@@ -73,7 +76,7 @@ export function TransferManager() {
             })
           }
         >
-          Sort by distance
+          {tr("Sort by distance")}
         </Button>
         <Button
           variant="ghost"
@@ -83,14 +86,14 @@ export function TransferManager() {
             })
           }
         >
-          Sort by updated
+          {tr("Sort by updated")}
         </Button>
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[.85fr_1.15fr]">
         <Card className="shadow-none">
           <CardHeader>
             <CardTitle>
-              {editing ? "Edit walking link" : "Add walking link"}
+              {editing ? tr("Edit walking link") : tr("Add walking link")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -133,12 +136,12 @@ export function TransferManager() {
               )}
               {same && (
                 <p className="text-sm text-muted-foreground">
-                  Transfers at a single stop link automatically.
+                  {tr("Transfers at a single stop link automatically.")}
                 </p>
               )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="grid gap-2">
-                  <Label htmlFor="distance">Walk distance (m)</Label>
+                  <Label htmlFor="distance">{tr("Walk distance (m)")}</Label>
                   <Input
                     id="distance"
                     inputMode="numeric"
@@ -147,7 +150,9 @@ export function TransferManager() {
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="seconds">Time in seconds (optional)</Label>
+                  <Label htmlFor="seconds">
+                    {tr("Time in seconds (optional)")}
+                  </Label>
                   <Input
                     id="seconds"
                     inputMode="numeric"
@@ -158,7 +163,7 @@ export function TransferManager() {
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="instructions">
-                  Verified walking instructions
+                  {tr("Verified walking instructions")}
                 </Label>
                 <Textarea
                   id="instructions"
@@ -170,7 +175,7 @@ export function TransferManager() {
               </div>
               <div className="flex gap-2">
                 <Button type="submit" disabled={!ready || write.isPending}>
-                  {editing ? "Save changes" : "Create link"}
+                  {editing ? tr("Save changes") : tr("Create link")}
                 </Button>
                 {editing && (
                   <Button
@@ -178,7 +183,7 @@ export function TransferManager() {
                     variant="outline"
                     onClick={() => reset()}
                   >
-                    Cancel
+                    {tr("Cancel")}
                   </Button>
                 )}
               </div>
@@ -187,7 +192,7 @@ export function TransferManager() {
         </Card>
         <Card className="shadow-none">
           <CardHeader>
-            <CardTitle>Walking links</CardTitle>
+            <CardTitle>{tr("Walking links")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {write.isError && (
@@ -202,12 +207,12 @@ export function TransferManager() {
             )}
             {links.isPending && (
               <p className="text-sm text-muted-foreground">
-                Loading walking links…
+                {tr("Loading walking links…")}
               </p>
             )}
             {links.data?.items.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                No walking links yet.
+                {tr("No walking links yet.")}
               </p>
             )}
             <ul className="divide-y divide-border">
@@ -217,7 +222,8 @@ export function TransferManager() {
                     {link.from_location.name} → {link.to_location.name}
                   </p>
                   <p className="break-words text-sm text-muted-foreground">
-                    {link.distance_m} m · {link.instructions}
+                    {link.distance_m} {tr("m ·")}
+                    {link.instructions}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -229,7 +235,7 @@ export function TransferManager() {
                         reset(link);
                       }}
                     >
-                      Edit
+                      {tr("Edit")}
                     </Button>
                     <Button
                       type="button"
@@ -240,7 +246,7 @@ export function TransferManager() {
                         setArchiving(link.id);
                       }}
                     >
-                      Archive
+                      {tr("Archive")}
                     </Button>
                   </div>
                 </li>
@@ -261,8 +267,10 @@ export function TransferManager() {
               onOpenChange={(open) => {
                 if (!open) setArchiving(undefined);
               }}
-              title="Archive walking link?"
-              description="This link will no longer be used in journey searches. Its history is preserved."
+              title={tr("Archive walking link?")}
+              description={tr(
+                "This link will no longer be used in journey searches. Its history is preserved.",
+              )}
               pending={write.isPending}
               error={write.error?.message}
               onConfirm={() => {

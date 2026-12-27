@@ -1,10 +1,14 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
+
 import { useState } from "react";
-import { NativeSelect, NativeSelectOption } from "./ui/native-select";
+import { SelectField, SelectOption } from "./ui/select";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { useProfileWrite, type ProfileData } from "../_hooks/use-profile";
 export function PersonalDetails({ profile }: { profile: ProfileData }) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const [name, setName] = useState(profile.display_name);
   const [locale, setLocale] = useState(profile.locale);
   const write = useProfileWrite();
@@ -21,7 +25,7 @@ export function PersonalDetails({ profile }: { profile: ProfileData }) {
       }}
     >
       <label className="grid gap-2 text-sm font-medium">
-        Full name
+        {tr("Full name")}
         <Input
           autoComplete="name"
           minLength={2}
@@ -32,18 +36,19 @@ export function PersonalDetails({ profile }: { profile: ProfileData }) {
         />
       </label>
       <label className="grid gap-2 text-sm font-medium">
-        Language
-        <NativeSelect
+        {tr("Language")}
+        <SelectField
           className="h-11 rounded-xl bg-card px-3"
           value={locale}
-          onChange={(e) => setLocale(e.target.value as "en" | "am")}
+          onValueChange={(value) => setLocale(value as "en" | "am" | "om")}
         >
-          <NativeSelectOption value="en">English</NativeSelectOption>
-          <NativeSelectOption value="am">አማርኛ</NativeSelectOption>
-        </NativeSelect>
+          <SelectOption value="om">Afaan Oromoo</SelectOption>
+          <SelectOption value="en">{tr("English")}</SelectOption>
+          <SelectOption value="am">አማርኛ</SelectOption>
+        </SelectField>
       </label>
       <div>
-        <Button disabled={write.isPending}>Save changes</Button>
+        <Button disabled={write.isPending}>{tr("Save changes")}</Button>
       </div>
       {write.error && (
         <p role="alert" className="text-sm text-destructive">
@@ -52,7 +57,7 @@ export function PersonalDetails({ profile }: { profile: ProfileData }) {
       )}
       {write.isSuccess && (
         <p role="status" className="text-sm text-muted-foreground">
-          Profile saved.
+          {tr("Profile saved.")}
         </p>
       )}
     </form>

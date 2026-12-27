@@ -1,4 +1,6 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
+
 import { ArrowDown, ArrowUp, ArrowUpDown, MoreHorizontal } from "lucide-react";
 import { Button } from "./ui/button";
 import {
@@ -25,20 +27,29 @@ export function resourceLabel(row: Row) {
       row.id,
   );
 }
-function cell(key: string, value: unknown) {
+function cell(
+  key: string,
+  value: unknown,
+  tr: (key: string, params?: Record<string, string | number>) => string,
+  locale: string,
+) {
   if (value === null || value === undefined) return "?";
   if (key.endsWith("_at") || key === "valid_until")
-    return new Intl.DateTimeFormat("en", {
+    return new Intl.DateTimeFormat(locale, {
       dateStyle: "medium",
       timeZone: "Africa/Addis_Ababa",
     }).format(new Date(String(value)));
-  if (key === "active") return value ? "Active" : "Suspended";
+  if (key === "active") return tr(value ? "Active" : "Suspended");
   if (key === "permissions")
-    return `${Array.isArray(value) ? value.length : 0} permissions`;
+    return tr("{count} permissions", {
+      count: Array.isArray(value) ? value.length : 0,
+    });
   if (key === "amount_minor") return `${Number(value) / 100} ETB`;
   return Array.isArray(value)
     ? value.join(", ")
-    : String(value).replaceAll("_", " ");
+    : ["status", "transport_mode", "provider"].includes(key)
+      ? tr(String(value).replaceAll("_", " "))
+      : String(value).replaceAll("_", " ");
 }
 export type RowAction = {
   label: string;
@@ -61,6 +72,8 @@ export function ResourceTable({
   pending?: boolean;
   actions: (row: Row) => RowAction[];
 }) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const cols = columns[section] ?? [
     { key: "subcity", label: "Subcity" },
     { key: "published", label: "Routes" },
@@ -97,7 +110,7 @@ export function ResourceTable({
                     className="-ms-2 h-8 text-xs"
                     onClick={() => onSort(col.sort!)}
                   >
-                    {col.label}
+                    {tr(col.label)}
                     {sort.replace(/^-/, "") === col.sort ? (
                       sort.startsWith("-") ? (
                         <ArrowDown size={13} />
@@ -114,7 +127,7 @@ export function ResourceTable({
               </th>
             ))}
             <th className="w-16 px-5">
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{tr("Actions")}</span>
             </th>
           </tr>
         </thead>
@@ -137,7 +150,7 @@ export function ResourceTable({
                 colSpan={cols.length + 1}
                 className="h-40 text-center text-sm text-muted-foreground"
               >
-                No records match your filters.
+                {tr("No records match your filters.")}
               </td>
             </tr>
           )}
@@ -152,7 +165,7 @@ export function ResourceTable({
                   className={`max-w-sm px-5 py-4 ${i === 0 ? "font-medium" : "text-muted-foreground"}`}
                 >
                   <span className="line-clamp-2">
-                    {cell(col.key, row[col.key])}
+                    {cell(col.key, row[col.key], tr, uiLocale)}
                   </span>
                 </td>
               ))}
@@ -171,14 +184,14 @@ export function ResourceTable({
                     <DropdownMenuContent align="end">
                       {actions(row).map((action) => (
                         <DropdownMenuItem
-                          key={action.label}
+                          key={tr(action.label)}
                           disabled={action.disabled}
                           onSelect={action.run}
                           className={
                             action.danger ? "text-destructive" : undefined
                           }
                         >
-                          {action.label}
+                          {tr(action.label)}
                         </DropdownMenuItem>
                       ))}
                     </DropdownMenuContent>

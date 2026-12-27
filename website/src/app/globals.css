@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -15,7 +16,9 @@
   --color-accent-foreground: var(--foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
-  --color-input: var(--border);
+  --color-input: var(--input);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
   --color-ring: var(--ring);
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
@@ -91,7 +94,9 @@
   --destructive: color-mix(in srgb, #ffb6ac calc(100% * var(--dark)), #a32620);
   --accent: color-mix(in srgb, #333333 calc(100% * var(--dark)), #ededed);
   --location: color-mix(in srgb, #5aa7ff calc(100% * var(--dark)), #0067cc);
-  --ring: var(--location);
+  --popover: var(--background);
+  --input: color-mix(in srgb, var(--foreground) 12%, transparent);
+  --ring: color-mix(in srgb, var(--foreground) 28%, transparent);
 }
 
 body {
@@ -302,4 +307,61 @@ a {
 [data-slot="dialog-content"] textarea {
   min-height: 42px;
   border-radius: 12px;
+}
+
+/* A single neutral control treatment across public pages, staff pages and portals. */
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"],
+[data-slot="native-select"] {
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--input);
+  border-radius: 12px;
+  min-height: 42px;
+  box-shadow: 0 1px 2px #00000003;
+  outline: none;
+  transition:
+    background-color 0.16s,
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+[data-slot="input"]::placeholder,
+[data-slot="textarea"]::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.75;
+}
+[data-slot="input"]:hover:not(:disabled),
+[data-slot="textarea"]:hover:not(:disabled),
+[data-slot="select-trigger"]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--foreground) 21%, transparent);
+}
+[data-slot="input"]:focus-visible,
+[data-slot="textarea"]:focus-visible,
+[data-slot="select-trigger"]:focus-visible {
+  border-color: color-mix(in srgb, var(--foreground) 40%, transparent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+[data-slot="input"][aria-invalid="true"],
+[data-slot="textarea"][aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+[data-slot="input"]:-webkit-autofill {
+  -webkit-text-fill-color: var(--foreground);
+  -webkit-box-shadow: 0 0 0 1000px var(--card) inset;
+  caret-color: var(--foreground);
+}
+[data-slot="select-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="popover-content"] {
+  background: var(--popover);
+  color: var(--foreground);
+  border: 1px solid color-mix(in srgb, var(--foreground) 6%, transparent);
+  box-shadow: 0 12px 36px -12px #00000030;
+}
+[data-slot="select-item"][data-highlighted],
+[data-slot="dropdown-menu-item"]:focus {
+  background: var(--accent);
+  color: var(--foreground);
 }

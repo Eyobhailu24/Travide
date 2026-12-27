@@ -16,6 +16,8 @@ export function RouteDetails({
   route,
   navigation,
 }: NativeStackScreenProps<RootStack, "RouteDetails">) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const p = usePalette();
   const am = useStrings().locale === "am";
   const { item, error, retry } = useRouteDetails(route.params.id);
@@ -30,16 +32,14 @@ export function RouteDetails({
             {error}
           </Text>
           <Pressable accessibilityRole="button" onPress={() => void retry()}>
-            <Text style={{ color: p.foreground }}>
-              {am ? "እንደገና ሞክር" : "Retry"}
-            </Text>
+            <Text style={{ color: p.foreground }}>{tr("Retry")}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             onPress={() => navigation.navigate("Routes")}
           >
             <Text style={{ color: p.foreground, fontWeight: "600" }}>
-              {am ? "ሌሎች መስመሮችን አሳይ" : "Explore other routes"}
+              {tr("Explore other routes")}
             </Text>
           </Pressable>
         </View>
@@ -69,9 +69,7 @@ export function RouteDetails({
               style={{ color: p.foreground, fontSize: 20, fontWeight: "700" }}
             >
               {item.fare_min_minor === null
-                ? am
-                  ? "ዋጋ አልታወቀም"
-                  : "Fare unknown"
+                ? tr("Fare unknown")
                 : `${item.fare_min_minor / 100}${item.fare_max_minor === null || item.fare_max_minor === item.fare_min_minor ? "" : `–${item.fare_max_minor / 100}`} ETB`}
             </Text>
             {item.service_windows.length ? (
@@ -83,14 +81,14 @@ export function RouteDetails({
               ))
             ) : (
               <Text style={{ color: p.muted }}>
-                {am ? "የአገልግሎት ሰዓት አልታወቀም" : "Operating hours unknown"}
+                {tr("Operating hours unknown")}
               </Text>
             )}
           </View>
           <Text
             style={{ color: p.foreground, fontWeight: "700", fontSize: 19 }}
           >
-            {am ? "መሳፈሪያዎች" : "Places to board"}
+            {tr("Places to board")}
           </Text>
           {item.points
             .filter((point) => point.kind !== "waypoint")
@@ -148,7 +146,7 @@ export function RouteDetails({
             }}
           >
             <Text style={{ color: p.onPrimary, fontWeight: "700" }}>
-              {am ? "ግምገማዎችን አሳይ" : "View reviews"}
+              {tr("View reviews")}
             </Text>
           </Pressable>
         </>

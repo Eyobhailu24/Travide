@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 
@@ -8,8 +9,10 @@ class AnnouncementInput(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     title: str = Field(min_length=2, max_length=120)
     title_am: str = Field(min_length=2, max_length=120)
+    title_om: str | None = Field(default=None, min_length=2, max_length=120)
     body: str = Field(min_length=3, max_length=1000)
     body_am: str = Field(min_length=3, max_length=1000)
+    body_om: str | None = Field(default=None, min_length=3, max_length=1000)
     destination_url: HttpUrl | None = None
 
     @field_validator("destination_url")
@@ -46,3 +49,6 @@ class PreferenceInput(BaseModel):
     routes: bool
     announcements: bool
     account: bool
+    email_routes: bool = True
+    email_announcements: bool = True
+    email_account: bool = True

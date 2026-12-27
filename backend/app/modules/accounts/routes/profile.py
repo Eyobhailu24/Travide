@@ -1,10 +1,6 @@
 import secrets
 from typing import Annotated, Literal
 
-from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import delete, select
-
 from app.api.dependencies import CurrentActor, Db
 from app.core.database import utc_now
 from app.core.problems import Problem
@@ -13,8 +9,18 @@ from app.modules.access.service import effective_permissions
 from app.modules.accounts.models import Account
 from app.modules.accounts.profile_models import SocialIdentity, Verification
 from app.modules.accounts.schemas import AccountView, LoginResponse
-from app.modules.accounts.services.onboarding import confirm_contact, consume_code, create_account, profile_for, revoke_sessions, send_code
+from app.modules.accounts.services.onboarding import (
+    confirm_contact,
+    consume_code,
+    create_account,
+    profile_for,
+    revoke_sessions,
+    send_code,
+)
 from app.modules.accounts.services.sessions import issue_session, passwords
+from fastapi import APIRouter
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import delete, select
 
 router = APIRouter(prefix="/accounts", tags=["Accounts"])
 Email = Annotated[str, Field(pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$", max_length=254)]
@@ -29,7 +35,7 @@ class SignupInput(BaseModel):
     email: Email
     phone: Phone
     password: Password
-    locale: Literal["en", "am"] = "en"
+    locale: Literal["en", "am", "om"] = "en"
 
     @field_validator("email", "display_name", "phone", mode="before")
     @classmethod
@@ -40,7 +46,7 @@ class SignupInput(BaseModel):
 class ProfileEdit(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     display_name: str = Field(min_length=2, max_length=120)
-    locale: Literal["en", "am"]
+    locale: Literal["en", "am", "om"]
 
 
 class ContactInput(BaseModel):
@@ -70,22 +76,33 @@ class PasswordChange(BaseModel):
 
 def account_view(db, account):
     from app.modules.accounts.profile_models import AccountProfile
+
     profile = db.get(AccountProfile, account.id)
-    return AccountView(id=account.id, email=account.email, display_name=account.display_name,
-                       permissions=sorted(effective_permissions(db, account.id)), locale=profile.locale if profile else "en")
+    return AccountView(
+        id=account.id,
+        email=account.email,
+        display_name=account.display_name,
+        permissions=sorted(effective_permissions(db, account.id)),
+        locale=profile.locale if profile else "en",
+    )
 
 
 def profile_view(db, account):
     profile = profile_for(db, account)
     return account_view(db, account).model_dump() | {
-        "phone": profile.phone, "locale": profile.locale, "email_verified": bool(profile.email_verified_at),
-        "phone_verified": bool(profile.phone_verified_at), "trial_started_at": profile.trial_started_at,
+        "phone": profile.phone,
+        "locale": profile.locale,
+        "email_verified": bool(profile.email_verified_at),
+        "phone_verified": bool(profile.phone_verified_at),
+        "trial_started_at": profile.trial_started_at,
     }
 
 
 @router.post("", status_code=201, response_model=LoginResponse)
 def signup(body: SignupInput, db: Db):
-    account = create_account(db, body.display_name, body.email, body.phone, body.password, body.locale)
+    account = create_account(
+        db, body.display_name, body.email, body.phone, body.password, body.locale
+    )
     token = issue_session(db, account.id)
     return LoginResponse(access_token=token, account=account_view(db, account))
 
@@ -108,9 +125,15 @@ def edit_profile(body: ProfileEdit, db: Db, actor: CurrentActor):
 @router.post("/me/contact-codes", status_code=204)
 def request_contact(body: ContactInput, db: Db, actor: CurrentActor):
     profile = profile_for(db, actor.account)
-    target = (body.email or actor.account.email).lower() if body.channel == "email" else (body.phone or profile.phone)
+    target = (
+        (body.email or actor.account.email).lower()
+        if body.channel == "email"
+        else (body.phone or profile.phone)
+    )
     if not target:
-        raise Problem(422, "phone_required", "Enter a phone number with its country code.")
+        raise Problem(
+            422, "phone_required", "Enter a phone number with its country code."
+        )
     send_code(db, actor.account, body.channel, target)
 
 
@@ -122,7 +145,11 @@ def verify_contact(body: ContactProof, db: Db, actor: CurrentActor):
 
 @router.post("/password-reset-codes", status_code=204)
 def request_reset(body: PasswordRequest, db: Db):
-    account = db.scalar(select(Account).where(Account.email == body.email.lower(), Account.active.is_(True)))
+    account = db.scalar(
+        select(Account).where(
+            Account.email == body.email.lower(), Account.active.is_(True)
+        )
+    )
     if account:
         try:
             send_code(db, account, "password_reset", account.email)
@@ -132,7 +159,11 @@ def request_reset(body: PasswordRequest, db: Db):
 
 @router.post("/password-reset", status_code=204)
 def reset_password(body: PasswordReset, db: Db):
-    account = db.scalar(select(Account).where(Account.email == body.email.lower(), Account.active.is_(True)))
+    account = db.scalar(
+        select(Account).where(
+            Account.email == body.email.lower(), Account.active.is_(True)
+        )
+    )
     if not account:
         raise Problem(422, "invalid_reset", "The reset code is invalid or expired.")
     consume_code(db, account, "password_reset", body.code)
@@ -153,7 +184,9 @@ def change_password(body: PasswordChange, db: Db, actor: CurrentActor):
 @router.delete("/me", status_code=204)
 def delete_account(db: Db, actor: CurrentActor):
     if "staff.enter" in actor.permissions:
-        raise Problem(409, "staff_account", "Remove staff access before deleting this account.")
+        raise Problem(
+            409, "staff_account", "Remove staff access before deleting this account."
+        )
     account = actor.account
     profile = profile_for(db, account)
     account.active = False

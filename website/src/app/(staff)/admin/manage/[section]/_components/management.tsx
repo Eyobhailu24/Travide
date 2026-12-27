@@ -1,4 +1,6 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
+
 import { useTableSearch } from "../../../_hooks/use-table-search";
 import { useEffect, useState } from "react";
 import { Plus, Search, SlidersHorizontal } from "lucide-react";
@@ -10,7 +12,7 @@ import {
 import { sections, fields, type Section } from "./sections";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { NativeSelect, NativeSelectOption } from "./ui/native-select";
+import { SelectField, SelectOption } from "./ui/select";
 import {
   Dialog,
   DialogContent,
@@ -36,6 +38,8 @@ export function Management({
   section: Section;
   canArchive: boolean;
 }) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const item = sections[section];
   const { state, change, sort } = useTableState(
     defaultSort[section] ?? "-updated_at",
@@ -131,11 +135,13 @@ export function Management({
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-semibold tracking-tight">{item.title}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {tr(item.title)}
+        </h1>
         {fields[section] && (
           <Button onClick={() => setDialog({ kind: "edit" })}>
             {section === "billing" ? <SlidersHorizontal /> : <Plus />}
-            {section === "billing" ? "Store offers" : "Create"}
+            {section === "billing" ? tr("Store offers") : tr("Create")}
           </Button>
         )}
       </div>
@@ -154,23 +160,23 @@ export function Management({
               value={text}
               maxLength={120}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Search records…"
-              aria-label={`Search ${item.title}`}
+              placeholder={tr("Search records…")}
+              aria-label={`Search ${tr(item.title)}`}
             />
           </form>
           {statuses[section] && (
-            <NativeSelect
-              aria-label="Filter status"
+            <SelectField
+              aria-label={tr("Filter status")}
               value={state.status}
-              onChange={(e) => change({ status: e.target.value })}
+              onValueChange={(value) => change({ status: value })}
             >
-              <NativeSelectOption value="">All statuses</NativeSelectOption>
+              <SelectOption value="">{tr("All statuses")}</SelectOption>
               {statuses[section].map((status) => (
-                <NativeSelectOption key={status} value={status}>
-                  {status.replaceAll("_", " ")}
-                </NativeSelectOption>
+                <SelectOption key={status} value={status}>
+                  {tr(status.replaceAll("_", " "))}
+                </SelectOption>
               ))}
-            </NativeSelect>
+            </SelectField>
           )}
           {(state.q || state.status) && (
             <Button
@@ -180,7 +186,7 @@ export function Management({
                 change({ q: "", status: "" });
               }}
             >
-              Clear filters
+              {tr("Clear filters")}
             </Button>
           )}
         </div>
@@ -195,15 +201,15 @@ export function Management({
         >
           <Input
             className="max-w-lg"
-            aria-label="Coverage sign-off note"
-            placeholder="Coverage sign-off note"
+            aria-label={tr("Coverage sign-off note")}
+            placeholder={tr("Coverage sign-off note")}
             minLength={10}
             required
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
           <Button disabled={note.trim().length < 10 || mutate.isPending}>
-            Record sign-off
+            {tr("Record sign-off")}
           </Button>
         </form>
       )}
@@ -214,13 +220,13 @@ export function Management({
         >
           {query.error?.message || mutate.error?.message}
           <Button variant="ghost" onClick={() => void query.refetch()}>
-            Retry
+            {tr("Retry")}
           </Button>
         </div>
       )}
       {mutate.isSuccess && (
         <p role="status" className="text-sm text-muted-foreground">
-          Changes saved.
+          {tr("Changes saved.")}
         </p>
       )}
       <ResourceTable
@@ -252,11 +258,11 @@ export function Management({
             {dialog?.row
               ? resourceLabel(dialog.row)
               : section === "billing"
-                ? "Store offers"
-                : `Create ${item.title.toLowerCase()}`}
+                ? tr("Store offers")
+                : tr("Create {resource}", { resource: tr(item.title) })}
           </DialogTitle>
           <DialogDescription id="resource-description" className="sr-only">
-            Manage {item.title.toLowerCase()}
+            {tr("Manage")} {tr(item.title)}
           </DialogDescription>
           {dialog?.kind === "view" && dialog.row && (
             <dl className="mt-5 grid gap-4">
@@ -265,7 +271,7 @@ export function Management({
                 .map(([key, value]) => (
                   <div key={key}>
                     <dt className="text-xs capitalize text-muted-foreground">
-                      {key.replaceAll("_", " ")}
+                      {tr(key.replaceAll("_", " "))}
                     </dt>
                     <dd className="mt-1 break-words text-sm">
                       {Array.isArray(value)
@@ -305,8 +311,8 @@ export function Management({
         }}
         title={
           section === "roles" || section === "templates"
-            ? "Delete this record?"
-            : "Archive this record?"
+            ? tr("Delete this record?")
+            : tr("Archive this record?")
         }
         description={
           confirmation

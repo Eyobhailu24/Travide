@@ -34,6 +34,7 @@ export const fields: Partial<Record<Section, Field[]>> = {
   sponsors: [
     { key: "title", title: "English sponsor title" },
     { key: "title_am", title: "Amharic sponsor title" },
+    { key: "title_om", title: "Afaan Oromoo sponsor title" },
     {
       key: "destination_url",
       title: "Sponsor link",

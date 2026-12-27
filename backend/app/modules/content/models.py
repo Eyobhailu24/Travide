@@ -1,9 +1,8 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, JSON, String
-from sqlalchemy.orm import Mapped, mapped_column
-
 from app.core.database import Base, utc_now
+from sqlalchemy import JSON, DateTime, ForeignKey, String
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class SponsorAd(Base):
@@ -11,13 +10,18 @@ class SponsorAd(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     title: Mapped[str] = mapped_column(String(80))
     title_am: Mapped[str] = mapped_column(String(80))
+    title_om: Mapped[str | None] = mapped_column(String(80))
     destination_url: Mapped[str | None] = mapped_column(String(512))
     photo_id: Mapped[str | None] = mapped_column(ForeignKey("terminal_photos.id"))
     status: Mapped[str] = mapped_column(String(16), default="draft")
     starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
 
 
 class AppearancePreset(Base):
@@ -29,5 +33,9 @@ class AppearancePreset(Base):
     status: Mapped[str] = mapped_column(String(16), default="draft")
     starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )

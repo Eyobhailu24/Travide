@@ -45,6 +45,8 @@ import type { RootStack } from "./route-types";
 const Stack = createNativeStackNavigator<RootStack>();
 
 export function RootNavigator() {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const { loading, session } = useSession();
   const theme = useNavigationTheme();
   const palette = usePalette();
@@ -87,7 +89,7 @@ export function RootNavigator() {
       >
         <ActivityIndicator
           color={palette.primary}
-          accessibilityLabel="Restoring session"
+          accessibilityLabel={tr("Restoring session")}
         />
       </View>
     );
@@ -106,7 +108,7 @@ export function RootNavigator() {
     Boolean(session?.access.search_allowed) &&
     ["JourneySearch", "Routes", "Subscription", "Profile"].includes(active);
   const profileOptions = {
-    title: am ? "መለያ" : "Account",
+    title: tr("Account"),
     headerLeft: () => (
       <ProfileBackButton
         onPress={() => {
@@ -161,7 +163,7 @@ export function RootNavigator() {
                   <Stack.Screen
                     name="ContactVerification"
                     component={ContactVerification}
-                    options={{ title: am ? "የመለያ ማረጋገጫ" : "Email & phone" }}
+                    options={{ title: tr("Email & phone") }}
                   />
                 )}
                 {session.access.search_allowed && (
@@ -203,12 +205,12 @@ export function RootNavigator() {
                     <Stack.Screen
                       name="RouteDetails"
                       component={RouteDetails}
-                      options={{ title: am ? "የመስመር ዝርዝር" : "Route details" }}
+                      options={{ title: tr("Route details") }}
                     />
                     <Stack.Screen
                       name="TerminalDetails"
                       component={TerminalDetails}
-                      options={{ title: am ? "ተርሚናል" : "Terminal" }}
+                      options={{ title: tr("Terminal") }}
                     />
                     <Stack.Screen
                       name="Routes"
@@ -225,18 +227,18 @@ export function RootNavigator() {
                 <Stack.Screen
                   name="Notifications"
                   component={Notifications}
-                  options={{ title: am ? "ማሳወቂያዎች" : "Notifications" }}
+                  options={{ title: tr("Notifications") }}
                 />
                 <Stack.Screen
                   name="NotificationDetail"
                   component={NotificationDetail}
-                  options={{ title: am ? "ማሳወቂያ" : "Update" }}
+                  options={{ title: tr("Update") }}
                 />
                 <Stack.Screen
                   name="NotificationSettings"
                   component={NotificationSettings}
                   options={{
-                    title: am ? "የማሳወቂያ ቅንብሮች" : "Notification settings",
+                    title: tr("Notification settings"),
                   }}
                 />
                 <Stack.Screen
@@ -247,36 +249,36 @@ export function RootNavigator() {
                 <Stack.Screen
                   name="PersonalDetails"
                   component={PersonalDetails}
-                  options={{ title: am ? "የግል መረጃ" : "Personal details" }}
+                  options={{ title: tr("Personal details") }}
                 />
                 {!verificationRequired && (
                   <Stack.Screen
                     name="ContactVerification"
                     component={ContactVerification}
-                    options={{ title: am ? "የመለያ ማረጋገጫ" : "Email & phone" }}
+                    options={{ title: tr("Email & phone") }}
                   />
                 )}
                 <Stack.Screen
                   name="AppearanceSettings"
                   component={AppearanceSettings}
                   options={{
-                    title: am ? "ገጽታ እና ቋንቋ" : "Appearance & language",
+                    title: tr("Appearance & language"),
                   }}
                 />
                 <Stack.Screen
                   name="ChangePassword"
                   component={ChangePassword}
-                  options={{ title: am ? "የይለፍ ቃል ቀይር" : "Change password" }}
+                  options={{ title: tr("Change password") }}
                 />
                 <Stack.Screen
                   name="LinkedAccounts"
                   component={LinkedAccounts}
-                  options={{ title: am ? "የተገናኙ መለያዎች" : "Sign-in methods" }}
+                  options={{ title: tr("Sign-in methods") }}
                 />
                 <Stack.Screen
                   name="AccountSettings"
                   component={AccountSettings}
-                  options={{ title: am ? "የመለያ ቅንብሮች" : "Manage account" }}
+                  options={{ title: tr("Manage account") }}
                 />
               </Stack.Group>
             )}

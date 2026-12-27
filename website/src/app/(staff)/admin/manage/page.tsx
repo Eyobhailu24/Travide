@@ -1,9 +1,12 @@
+import { getServerStrings } from "@/i18n/server";
 import Link from "next/link";
 import { ArrowUpRight, Settings2 } from "lucide-react";
 import { staffAccount } from "@/api/backend";
 import { sections } from "./[section]/_components/sections";
 
 export default async function ManageIndex() {
+  const { t: tr, locale: uiLocale } = await getServerStrings();
+
   const account = await staffAccount();
   const permission: Record<string, string> = {
     coverage: "routes.review",
@@ -21,9 +24,11 @@ export default async function ManageIndex() {
   return (
     <section className="space-y-6">
       <div>
-        <p className="mb-2 text-sm text-muted-foreground">Platform settings</p>
+        <p className="mb-2 text-sm text-muted-foreground">
+          {tr("Platform settings")}
+        </p>
         <h1 className="text-3xl font-semibold tracking-tight">
-          Make it work for your city.
+          {tr("Make it work for your city.")}
         </h1>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -38,7 +43,7 @@ export default async function ManageIndex() {
               <span className="grid size-10 place-items-center rounded-xl bg-card">
                 <Settings2 size={19} />
               </span>
-              <span className="flex-1">{section.title}</span>
+              <span className="flex-1">{tr(section.title)}</span>
               <ArrowUpRight size={17} className="text-muted-foreground" />
             </Link>
           ))}

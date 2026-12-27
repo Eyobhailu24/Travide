@@ -12,10 +12,20 @@ export default {
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",
   ios: { bundleIdentifier: "com.travide.app" },
-  android: { package: "com.travide.app" },
+  android: {
+    package: "com.travide.app",
+    adaptiveIcon: {
+      foregroundImage: "./assets/adaptive-icon.png",
+      backgroundColor: "#1b1b1b",
+      monochromeImage: "./assets/notification-icon.png",
+    },
+  },
   plugins: [
     "expo-web-browser",
-    "expo-notifications",
+    [
+      "expo-notifications",
+      { icon: "./assets/notification-icon.png", color: "#276ef1" },
+    ],
     "expo-iap",
     "expo-secure-store",
     [

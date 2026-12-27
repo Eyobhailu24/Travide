@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     session_hours: int = 24
     notification_worker_enabled: bool = True
     push_delivery_enabled: bool = False
+    notification_email_enabled: bool = False
     expo_push_access_token: str | None = None
     r2_account_id: str | None = None
     r2_bucket: str | None = None
@@ -64,6 +65,8 @@ class Settings(BaseSettings):
         return self.database_url
 
     def validate_runtime(self) -> None:
+        if self.notification_email_enabled and not (self.smtp_host and self.smtp_from):
+            raise ValueError("Notification emails require SMTP_HOST and SMTP_FROM.")
         r2 = (
             self.r2_account_id,
             self.r2_bucket,

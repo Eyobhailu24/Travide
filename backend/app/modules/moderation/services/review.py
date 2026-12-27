@@ -1,17 +1,16 @@
-from sqlalchemy import update
-from sqlalchemy.orm import Session
-
 from app.api.dependencies import Actor
 from app.core.database import utc_now
-from app.modules.notifications.services.events import route_approved, enqueue_event
 from app.core.problems import Problem
 from app.modules.audit.service import record_event
 from app.modules.boarding_locations.services.project_revision import (
     project_approved_points,
 )
+from app.modules.notifications.services.events import enqueue_event, route_approved
 from app.modules.transit_routes.models import RouteRevision, TransitRoute
 from app.modules.transit_routes.repository import get_revision, get_route
 from app.modules.transit_routes.services.revisions import change_revision
+from sqlalchemy import update
+from sqlalchemy.orm import Session
 
 
 def approve_revision(
@@ -80,6 +79,8 @@ def archive_route(db: Session, actor: Actor, route_id: str) -> None:
             db,
             key=f"route.archived:{route_id}",
             title="Route unavailable",
+            title_om="Daandiin hin argamu",
+            body_om="Daandiin maxxanfame tokko haqameera. Imala dura filannoowwan ammaa ilaali.",
             title_am="መስመሩ አይገኝም",
             body="A published route has been withdrawn. Check current alternatives before travelling.",
             body_am="የታተመ መስመር ተሰርዟል። ከመጓዝዎ በፊት ሌሎች መስመሮችን ይመልከቱ።",

@@ -1,4 +1,6 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
+
 import { useTableSearch } from "../../_hooks/use-table-search";
 
 import { ArrowRight, ArrowUpDown, Search } from "lucide-react";
@@ -13,7 +15,7 @@ import { Alert, AlertDescription } from "./ui/alert";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { NativeSelect, NativeSelectOption } from "./ui/native-select";
+import { SelectField, SelectOption } from "./ui/select";
 import { Skeleton } from "./ui/skeleton";
 import {
   Table,
@@ -32,6 +34,8 @@ const statusLabels = {
 type QueueStatus = keyof typeof statusLabels;
 
 export function SubmissionQueue() {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const {
     state,
     change,
@@ -46,9 +50,9 @@ export function SubmissionQueue() {
     change({ [name]: value });
   }
   return (
-    <section aria-label="Route submissions" className="space-y-6">
+    <section aria-label={tr("Route submissions")} className="space-y-6">
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-        Route submissions
+        {tr("Route submissions")}
       </h1>
       <div className="flex flex-wrap items-center gap-3">
         <form
@@ -59,8 +63,8 @@ export function SubmissionQueue() {
           }}
         >
           <Input
-            aria-label="Search route submissions"
-            placeholder="Search terminal or destination"
+            aria-label={tr("Search route submissions")}
+            placeholder={tr("Search terminal or destination")}
             className="bg-card"
             value={search}
             maxLength={120}
@@ -70,37 +74,37 @@ export function SubmissionQueue() {
             type="submit"
             variant="outline"
             size="icon"
-            aria-label="Search"
+            aria-label={tr("Search")}
           >
             <Search />
           </Button>
         </form>
-        <NativeSelect
-          aria-label="Status"
+        <SelectField
+          aria-label={tr("Status")}
           value={status}
-          onChange={(event) => changeFilter("status", event.target.value)}
+          onValueChange={(value) => changeFilter("status", value)}
         >
-          <NativeSelectOption value="">All statuses</NativeSelectOption>
+          <SelectOption value="">{tr("All statuses")}</SelectOption>
           {Object.entries(statusLabels).map(([value, label]) => (
-            <NativeSelectOption key={value} value={value}>
-              {label}
-            </NativeSelectOption>
+            <SelectOption key={value} value={value}>
+              {tr(label)}
+            </SelectOption>
           ))}
-        </NativeSelect>
-        <NativeSelect
-          aria-label="Transport type"
+        </SelectField>
+        <SelectField
+          aria-label={tr("Transport type")}
           value={mode}
-          onChange={(event) => changeFilter("mode", event.target.value)}
+          onValueChange={(value) => changeFilter("mode", value)}
         >
-          <NativeSelectOption value="">All transport</NativeSelectOption>
-          <NativeSelectOption value="minibus">Minibus</NativeSelectOption>
-          <NativeSelectOption value="bus">Bus</NativeSelectOption>
-        </NativeSelect>
+          <SelectOption value="">{tr("All transport")}</SelectOption>
+          <SelectOption value="minibus">{tr("Minibus")}</SelectOption>
+          <SelectOption value="bus">{tr("Bus")}</SelectOption>
+        </SelectField>
       </div>
       {query.isPending && (
         <Skeleton
           className="h-40 rounded-xl"
-          aria-label="Loading submissions"
+          aria-label={tr("Loading submissions")}
         />
       )}
       {query.isError && (
@@ -117,7 +121,7 @@ export function SubmissionQueue() {
                   <TableHead className="pl-5">
                     <SortHeading
                       field="terminal_name"
-                      label="Route"
+                      label={tr("Route")}
                       sort={sort}
                       onSort={sortColumn}
                     />
@@ -125,7 +129,7 @@ export function SubmissionQueue() {
                   <TableHead>
                     <SortHeading
                       field="transport_mode"
-                      label="Type"
+                      label={tr("Type")}
                       sort={sort}
                       onSort={sortColumn}
                     />
@@ -133,13 +137,13 @@ export function SubmissionQueue() {
                   <TableHead>
                     <SortHeading
                       field="updated_at"
-                      label="Updated"
+                      label={tr("Updated")}
                       sort={sort}
                       onSort={sortColumn}
                     />
                   </TableHead>
                   <TableHead>
-                    <span className="sr-only">Review</span>
+                    <span className="sr-only">{tr("Review")}</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -150,7 +154,7 @@ export function SubmissionQueue() {
                       colSpan={4}
                       className="h-28 text-center text-muted-foreground"
                     >
-                      No submissions found.
+                      {tr("No submissions found.")}
                     </TableCell>
                   </TableRow>
                 )}

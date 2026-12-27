@@ -1,13 +1,16 @@
 import { requireOptionalNativeModule } from "expo";
 import { useStrings } from "../../../i18n/strings";
 
-type StoreHook = typeof import("./use-native-subscription").useNativeSubscription;
+type StoreHook =
+  typeof import("./use-native-subscription").useNativeSubscription;
 
 function usePreviewSubscription(): ReturnType<StoreHook> {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const am = useStrings().locale === "am";
   return {
     busy: false,
-    message: am ? "በዚህ ቅድመ እይታ ግዢ አይገኝም።" : "Subscriptions are unavailable in this preview.",
+    message: tr("Subscriptions are unavailable in this preview."),
     price: undefined,
     available: false,
     canRestore: false,

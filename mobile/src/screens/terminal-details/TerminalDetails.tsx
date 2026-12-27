@@ -18,6 +18,8 @@ export function TerminalDetails({
   route,
   navigation,
 }: NativeStackScreenProps<RootStack, "TerminalDetails">) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const p = usePalette();
   const am = useStrings().locale === "am";
   const { item, error, photo, setPhoto, token } = useTerminalDetails(
@@ -36,7 +38,7 @@ export function TerminalDetails({
             onPress={() => navigation.navigate("Routes")}
           >
             <Text style={{ color: p.foreground, fontWeight: "600" }}>
-              {am ? "ሌሎች መስመሮችን አሳይ" : "Explore current routes"}
+              {tr("Explore current routes")}
             </Text>
           </Pressable>
         </>
@@ -78,7 +80,7 @@ export function TerminalDetails({
             }}
           >
             <Text style={{ color: p.onPrimary, fontWeight: "700" }}>
-              {am ? "በጉግል ካርታ ክፈት" : "Open in Google Maps"}
+              {tr("Open in Google Maps")}
             </Text>
           </Pressable>
           <Pressable
@@ -98,7 +100,7 @@ export function TerminalDetails({
             }}
           >
             <Text style={{ color: p.foreground, fontWeight: "600" }}>
-              {am ? "ግምገማዎችን አሳይ" : "View reviews"}
+              {tr("View reviews")}
             </Text>
           </Pressable>
         </>

@@ -3,6 +3,7 @@ export type Account = {
   display_name: string;
   email: string;
   permissions: string[];
+  locale?: "en" | "am" | "om";
 };
 
 export type RoutePoint = {

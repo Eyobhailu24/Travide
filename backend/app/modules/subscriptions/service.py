@@ -1,8 +1,5 @@
-from datetime import UTC, timedelta
+from datetime import timedelta
 from uuid import uuid4
-
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import utc_now
@@ -10,6 +7,8 @@ from app.core.problems import Problem
 from app.modules.accounts.profile_models import AccountProfile
 from app.modules.accounts.services.onboarding import comparable_time
 from app.modules.subscriptions.models import Plan, Subscription
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 
 def plan_for(db: Session) -> Plan:
@@ -153,9 +152,9 @@ def remember_native(
             previous_status != row.status
             or (previous_until and comparable_time(previous_until)) != valid_until
         ):
+            from app.modules.notifications.models import NotificationEvent
             from app.modules.notifications.services.events import enqueue_event
             from sqlalchemy import exists
-            from app.modules.notifications.models import NotificationEvent
 
             key = f"subscription:{row.id}:{row.status}:{valid_until.isoformat() if valid_until else 'none'}"
             if not db.scalar(
@@ -165,6 +164,8 @@ def remember_native(
                     db,
                     key=key,
                     title="Pass status updated",
+                    title_om="Haalli paasii haaromfameera",
+                    body_om="Haalli maamilummaa kee jijjiirameera. Bal’inaaf Paasii koo bani.",
                     title_am="የደንበኝነት ሁኔታ ተዘምኗል",
                     body="Your subscription status changed. Open My pass for details.",
                     body_am="የደንበኝነትዎ ሁኔታ ተቀይሯል። ዝርዝሩን ለማየት ደንበኝነትዎን ይክፈቱ።",

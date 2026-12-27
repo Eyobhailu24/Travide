@@ -4,10 +4,6 @@ import secrets
 from datetime import UTC, timedelta
 from uuid import uuid4
 
-from sqlalchemy import delete, select, update
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
-
 from app.core.config import settings
 from app.core.database import utc_now
 from app.core.problems import Problem
@@ -21,6 +17,9 @@ from app.modules.access.models import AccountRole
 from app.modules.accounts.models import Account, AccountSession
 from app.modules.accounts.profile_models import AccountProfile, Verification
 from app.modules.accounts.services.sessions import passwords
+from sqlalchemy import delete, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 LOCAL_VERIFICATION_KEY = secrets.token_urlsafe(32)
 
@@ -107,7 +106,8 @@ def send_code(db: Session, account: Account, channel: str, destination: str) -> 
         elif channel == "phone":
             local_code("phone", destination, code)
         else:
-            email_code(destination, code)
+            profile = db.get(AccountProfile, account.id)
+            email_code(destination, code, profile.locale if profile else "en")
     except Exception:
         db.execute(
             delete(Verification).where(
@@ -174,6 +174,8 @@ def confirm_contact(
             db,
             key=f"account.verified:{account.id}",
             title="Your account is ready",
+            title_om="Herregni kee qophaa’eera",
+            body_om="Imeelii fi bilbilli kee mirkanaa’aniiru. Paasii fi daandiiwwan ilaaluuf Travide bani.",
             title_am="መለያዎ ዝግጁ ነው",
             body="Your contacts are verified. Open Travide to check your pass and find routes.",
             body_am="ኢሜይልና ስልክዎ ተረጋግጠዋል። ደንበኝነትዎንና መስመሮችን ለማየት ትራቫይድን ይክፈቱ።",

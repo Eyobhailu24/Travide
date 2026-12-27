@@ -3,8 +3,10 @@ export type AppNotification = {
   id: string;
   title: string;
   title_am: string;
+  title_om?: string | null;
   body: string;
   body_am: string;
+  body_om?: string | null;
   category: "routes" | "announcements" | "account";
   target_kind: string;
   target_id: string | null;
@@ -24,6 +26,9 @@ export type NotificationPreferences = {
   routes: boolean;
   announcements: boolean;
   account: boolean;
+  email_routes: boolean;
+  email_announcements: boolean;
+  email_account: boolean;
 };
 export const notificationPage = (
   token: string,

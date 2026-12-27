@@ -1,4 +1,9 @@
 "use client";
+import { LanguageSelect } from "@/app/_components/language-select";
+import { useLanguagePreference } from "../_hooks/use-language-preference";
+
+import { useStrings } from "@/i18n/locale-provider";
+
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import {
@@ -151,10 +156,13 @@ export function StaffHeader({
   account: Account;
   children: ReactNode;
 }) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const { collapsed, toggle } = useSidebar();
   const signOut = useSignOut();
+  const language = useLanguagePreference(account.display_name);
   useEffect(() => setOpen(false), [pathname]);
   const entries = links.filter((link) =>
     account.permissions.includes(link.permission),
@@ -173,14 +181,15 @@ export function StaffHeader({
         >
           <Link
             href="/admin"
-            aria-label="Travide overview"
+            aria-label={tr("Travide overview")}
             className="text-3xl font-extrabold tracking-[-.08em]"
           >
             {rail ? (
               "t."
             ) : (
               <>
-                travide<span className="text-[var(--location)]">.</span>
+                {tr("travide")}
+                <span className="text-[var(--location)]">.</span>
               </>
             )}
           </Link>
@@ -188,7 +197,7 @@ export function StaffHeader({
             size="icon"
             variant="ghost"
             className="lg:hidden"
-            aria-label="Close navigation"
+            aria-label={tr("Close navigation")}
             onClick={() => setOpen(false)}
           >
             <X />
@@ -197,15 +206,15 @@ export function StaffHeader({
         <nav
           id={rail ? "admin-rail" : "admin-navigation"}
           className="flex-1 overflow-y-auto px-3 pb-5"
-          aria-label="Admin navigation"
+          aria-label={tr("Admin navigation")}
         >
           {["Workspace", "Platform"].map((group) => (
-            <div key={group} className="mt-4">
+            <div key={tr(group)} className="mt-4">
               {rail ? (
                 <div className="mx-3 mb-3 h-px bg-border/30" />
               ) : (
                 <p className="px-3 pb-3 text-[10px] font-semibold uppercase tracking-[.13em] text-muted-foreground">
-                  {group}
+                  {tr(group)}
                 </p>
               )}
               {entries
@@ -227,12 +236,12 @@ export function StaffHeader({
                         aria-label={rail ? label : undefined}
                       >
                         <Icon size={18} />
-                        {!rail && <span>{label}</span>}
+                        {!rail && <span>{tr(label)}</span>}
                       </Link>
                     </Button>
                   );
                   return rail ? (
-                    <Tooltip key={href} label={label}>
+                    <Tooltip key={href} label={tr(label)}>
                       {item}
                     </Tooltip>
                   ) : (
@@ -248,7 +257,7 @@ export function StaffHeader({
             variant="ghost"
             className={`h-auto min-h-14 w-full rounded-2xl ${rail ? "px-0" : "justify-start px-3"}`}
           >
-            <Link href="/admin/profile" aria-label="My profile">
+            <Link href="/admin/profile" aria-label={tr("My profile")}>
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-background font-semibold shadow-sm">
                 {account.display_name.slice(0, 1)}
               </span>
@@ -274,7 +283,7 @@ export function StaffHeader({
         href="#admin-content"
         className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-background focus:p-4"
       >
-        Skip to content
+        {tr("Skip to content")}
       </a>
       <aside
         className={`admin-sidebar fixed inset-y-0 start-0 z-40 hidden flex-col bg-card transition-[width] duration-200 lg:flex ${collapsed ? "w-20" : "w-64"}`}
@@ -286,7 +295,7 @@ export function StaffHeader({
           aria-describedby={undefined}
           className="border-transparent"
         >
-          <SheetTitle className="sr-only">Admin navigation</SheetTitle>
+          <SheetTitle className="sr-only">{tr("Admin navigation")}</SheetTitle>
           {sidebar(false)}
         </SheetContent>
       </Sheet>
@@ -298,7 +307,7 @@ export function StaffHeader({
             <Button
               size="icon"
               variant="ghost"
-              aria-label="Open navigation"
+              aria-label={tr("Open navigation")}
               className="lg:hidden"
               onClick={() => setOpen(true)}
             >
@@ -307,7 +316,9 @@ export function StaffHeader({
             <Button
               size="icon"
               variant="ghost"
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={
+                collapsed ? tr("Expand sidebar") : tr("Collapse sidebar")
+              }
               aria-expanded={!collapsed}
               className="hidden lg:inline-flex"
               onClick={toggle}
@@ -315,17 +326,17 @@ export function StaffHeader({
               {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
             </Button>
             <nav
-              aria-label="Breadcrumb"
+              aria-label={tr("Breadcrumb")}
               className="flex min-w-0 items-center gap-2 text-sm"
             >
               <Link
                 href="/admin"
                 className="text-muted-foreground hover:text-foreground"
               >
-                Workspace
+                {tr("Workspace")}
               </Link>
               <span className="text-muted-foreground/50">/</span>
-              <span className="truncate font-medium">{title}</span>
+              <span className="truncate font-medium">{tr(title)}</span>
             </nav>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -336,17 +347,21 @@ export function StaffHeader({
               className="hidden sm:inline-flex"
             >
               <Link href="/">
-                View website
+                {tr("View website")}
                 <ArrowUpRight size={15} />
               </Link>
             </Button>
+            <LanguageSelect
+              onValueChange={(value) => language.mutate(value)}
+              disabled={language.isPending}
+            />
             <ThemeControl />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Account menu"
+                  aria-label={tr("Account menu")}
                   className="rounded-full bg-card"
                 >
                   {account.display_name.slice(0, 1)}
@@ -356,7 +371,7 @@ export function StaffHeader({
                 <DropdownMenuItem asChild>
                   <Link href="/admin/profile">
                     <UserRound size={16} />
-                    My profile
+                    {tr("My profile")}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -365,12 +380,17 @@ export function StaffHeader({
                   onSelect={() => signOut.mutate()}
                 >
                   <LogOut size={16} />
-                  Sign out
+                  {tr("Sign out")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         </header>
+        {language.error && (
+          <p role="alert" className="px-9 text-sm text-destructive">
+            {language.error.message}
+          </p>
+        )}
         {signOut.error && (
           <p role="alert" className="px-9 text-sm text-destructive">
             {signOut.error.message}

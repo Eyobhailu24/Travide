@@ -1,20 +1,26 @@
 from datetime import timedelta
-from sqlalchemy import exists, literal, select, update
-from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+
 from app.core.config import settings
 from app.core.database import SessionLocal, utc_now
 from app.integrations.expo_push.client import ExpoPushClient
+from app.modules.access.models import AccountRole
 from app.modules.accounts.models import Account, AccountSession
 from app.modules.accounts.profile_models import AccountProfile
-from app.modules.access.models import AccountRole
 from app.modules.notifications.models import (
     NotificationEvent,
     NotificationRecipient,
-    PushDevice,
     PushDelivery,
+    PushDevice,
 )
 from app.modules.notifications.services.devices import preferences
+from app.modules.notifications.services.email_dispatch import (
+    enqueue_emails,
+    send_emails,
+)
+from app.modules.notifications.services.localization import event_text
+from sqlalchemy import exists, literal, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 
 def publish_due():
@@ -150,12 +156,12 @@ def push_messages():
                 job.error_code = "retry_limit"
                 continue
             profile = db.get(AccountProfile, job.account_id)
-            am = bool(profile and profile.locale == "am")
+            title, body = event_text(event, profile.locale if profile else "en")
             messages.append(
                 {
                     "to": device.token,
-                    "title": event.title_am if am else event.title,
-                    "body": event.body_am if am else event.body,
+                    "title": title,
+                    "body": body,
                     "sound": "default",
                     "channelId": "travide-updates",
                     "data": {"notification_id": event.id},
@@ -262,5 +268,7 @@ def aware(value):
 def tick():
     publish_due()
     enqueue_devices()
+    enqueue_emails()
     push_messages()
     check_receipts()
+    send_emails()

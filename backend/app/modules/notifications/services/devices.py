@@ -1,9 +1,10 @@
 from uuid import uuid4
-from sqlalchemy import func, select
+
 from app.core.database import utc_now
 from app.core.problems import Problem
 from app.modules.accounts.services.sessions import digest_token
-from app.modules.notifications.models import PushDevice, NotificationPreference
+from app.modules.notifications.models import NotificationPreference, PushDevice
+from sqlalchemy import func, select
 
 
 def register_device(db, actor, body):
@@ -63,7 +64,14 @@ def preferences(db, account_id):
     row = db.get(NotificationPreference, account_id)
     return {
         key: getattr(row, key) if row else True
-        for key in ("routes", "announcements", "account")
+        for key in (
+            "routes",
+            "announcements",
+            "account",
+            "email_routes",
+            "email_announcements",
+            "email_account",
+        )
     }
 
 
@@ -72,7 +80,7 @@ def save_preferences(db, actor, body):
     if row is None:
         row = NotificationPreference(account_id=actor.account.id)
         db.add(row)
-    for key, value in body.model_dump().items():
+    for key, value in body.model_dump(exclude_unset=True).items():
         setattr(row, key, value)
     db.commit()
     return preferences(db, actor.account.id)

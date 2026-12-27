@@ -1,4 +1,6 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
+
 import { useState } from "react";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
@@ -9,6 +11,8 @@ import {
   useIdentities,
 } from "../_hooks/use-profile";
 export function Security() {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -29,9 +33,9 @@ export function Security() {
             });
         }}
       >
-        <h2 className="font-semibold">Change password</h2>
+        <h2 className="font-semibold">{tr("Change password")}</h2>
         <label className="grid gap-2 text-sm">
-          Current password
+          {tr("Current password")}
           <Input
             type="password"
             required
@@ -42,7 +46,7 @@ export function Security() {
           />
         </label>
         <label className="grid gap-2 text-sm">
-          New password
+          {tr("New password")}
           <Input
             type="password"
             required
@@ -54,7 +58,7 @@ export function Security() {
           />
         </label>
         <label className="grid gap-2 text-sm">
-          Confirm password
+          {tr("Confirm password")}
           <Input
             type="password"
             required
@@ -64,21 +68,25 @@ export function Security() {
           />
         </label>
         {repeat && repeat !== password && (
-          <p className="text-xs text-destructive">Passwords do not match.</p>
+          <p className="text-xs text-destructive">
+            {tr("Passwords do not match.")}
+          </p>
         )}
         <p className="text-xs text-muted-foreground">
-          Changing your password signs out all sessions.
+          {tr("Changing your password signs out all sessions.")}
         </p>
         <div>
           <Button disabled={write.isPending || password !== repeat}>
-            Change password
+            {tr("Change password")}
           </Button>
         </div>
       </form>
       <section className="space-y-3">
-        <h2 className="font-semibold">Active sessions</h2>
+        <h2 className="font-semibold">{tr("Active sessions")}</h2>
         {sessions.isPending && (
-          <p className="text-sm text-muted-foreground">Loading sessions…</p>
+          <p className="text-sm text-muted-foreground">
+            {tr("Loading sessions…")}
+          </p>
         )}
         {sessions.data?.items.map((session) => (
           <div
@@ -87,10 +95,11 @@ export function Security() {
           >
             <div>
               <p className="text-sm font-medium">
-                {session.current ? "This session" : "Signed-in session"}
+                {session.current ? tr("This session") : tr("Signed-in session")}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Started {new Date(session.created_at).toLocaleString()}
+                {tr("Started")}
+                {new Date(session.created_at).toLocaleString()}
               </p>
             </div>
             {!session.current && (
@@ -101,16 +110,16 @@ export function Security() {
                   setTarget(session.id);
                 }}
               >
-                Revoke
+                {tr("Revoke")}
               </Button>
             )}
           </div>
         ))}
       </section>
       <section className="space-y-2">
-        <h2 className="font-semibold">Sign-in methods</h2>
+        <h2 className="font-semibold">{tr("Sign-in methods")}</h2>
         <p className="text-sm text-muted-foreground">
-          Staff sign in with a password and email confirmation.
+          {tr("Staff sign in with a password and email confirmation.")}
         </p>
         {identities.data?.items.map((provider) => (
           <p key={provider} className="text-sm capitalize">
@@ -130,8 +139,8 @@ export function Security() {
         onOpenChange={(open) => {
           if (!open) setTarget(undefined);
         }}
-        title="Revoke this session?"
-        description="That device will need to sign in again."
+        title={tr("Revoke this session?")}
+        description={tr("That device will need to sign in again.")}
         pending={write.isPending}
         error={write.error?.message}
         onConfirm={() => {

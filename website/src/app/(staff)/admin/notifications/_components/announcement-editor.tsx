@@ -1,4 +1,8 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
+
+import { SelectField, SelectOption } from "./ui/select";
+import { languages, type Locale } from "@/i18n/catalog";
 import { useState } from "react";
 import { Bell } from "lucide-react";
 import {
@@ -15,12 +19,16 @@ export function AnnouncementEditor({
   row?: Announcement;
   onSaved: () => void;
 }) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const [title, setTitle] = useState(row?.title ?? "");
   const [titleAm, setTitleAm] = useState(row?.title_am ?? "");
+  const [titleOm, setTitleOm] = useState(row?.title_om ?? "");
+  const [bodyOm, setBodyOm] = useState(row?.body_om ?? "");
   const [body, setBody] = useState(row?.body ?? "");
   const [bodyAm, setBodyAm] = useState(row?.body_am ?? "");
   const [url, setUrl] = useState(row?.destination_url ?? "");
-  const [previewAm, setPreviewAm] = useState(false);
+  const [previewLocale, setPreviewLocale] = useState<Locale>(uiLocale);
   const write = useNotificationWrite();
   return (
     <form
@@ -34,6 +42,8 @@ export function AnnouncementEditor({
             body: {
               title,
               title_am: titleAm,
+              title_om: titleOm,
+              body_om: bodyOm,
               body,
               body_am: bodyAm,
               destination_url: url.trim() || null,
@@ -45,7 +55,7 @@ export function AnnouncementEditor({
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-2 text-sm font-medium">
-          English title
+          {tr("English title")}
           <Input
             minLength={2}
             maxLength={120}
@@ -55,7 +65,7 @@ export function AnnouncementEditor({
           />
         </label>
         <label className="grid gap-2 text-sm font-medium">
-          Amharic title
+          {tr("Amharic title")}
           <Input
             minLength={2}
             maxLength={120}
@@ -65,7 +75,7 @@ export function AnnouncementEditor({
           />
         </label>
         <label className="grid gap-2 text-sm font-medium">
-          English message
+          {tr("English message")}
           <Textarea
             minLength={3}
             maxLength={1000}
@@ -76,7 +86,7 @@ export function AnnouncementEditor({
           />
         </label>
         <label className="grid gap-2 text-sm font-medium">
-          Amharic message
+          {tr("Amharic message")}
           <Textarea
             minLength={3}
             maxLength={1000}
@@ -86,13 +96,34 @@ export function AnnouncementEditor({
             onChange={(e) => setBodyAm(e.target.value)}
           />
         </label>
+        <label className="grid gap-2 text-sm font-medium">
+          {tr("Afaan Oromoo title")}
+          <Input
+            minLength={2}
+            maxLength={120}
+            required
+            value={titleOm}
+            onChange={(e) => setTitleOm(e.target.value)}
+          />
+        </label>
+        <label className="grid gap-2 text-sm font-medium">
+          {tr("Afaan Oromoo message")}
+          <Textarea
+            minLength={3}
+            maxLength={1000}
+            rows={3}
+            required
+            value={bodyOm}
+            onChange={(e) => setBodyOm(e.target.value)}
+          />
+        </label>
       </div>
       <label className="grid gap-2 text-sm font-medium">
-        Link (optional)
+        {tr("Link (optional)")}
         <Input
           type="url"
           maxLength={512}
-          placeholder="https://…"
+          placeholder={tr("https://…")}
           value={url}
           onChange={(e) => setUrl(e.target.value)}
         />
@@ -101,22 +132,33 @@ export function AnnouncementEditor({
         <div className="mb-3 flex items-center justify-between">
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
             <Bell size={14} />
-            Passenger preview
+            {tr("Passenger preview")}
           </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setPreviewAm(!previewAm)}
+          <SelectField
+            aria-label={tr("Preview language")}
+            value={previewLocale}
+            onValueChange={(value) => setPreviewLocale(value as Locale)}
           >
-            {previewAm ? "English" : "አማርኛ"}
-          </Button>
+            {languages.map((item) => (
+              <SelectOption key={item.value} value={item.value}>
+                {item.label}
+              </SelectOption>
+            ))}
+          </SelectField>
         </div>
         <p className="font-semibold">
-          {(previewAm ? titleAm : title) || "Notification title"}
+          {(previewLocale === "om"
+            ? titleOm
+            : previewLocale === "am"
+              ? titleAm
+              : title) || tr("Notification title")}
         </p>
         <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">
-          {(previewAm ? bodyAm : body) || "Your message appears here."}
+          {(previewLocale === "om"
+            ? bodyOm
+            : previewLocale === "am"
+              ? bodyAm
+              : body) || tr("Your message appears here.")}
         </p>
       </div>
       {write.error && (
@@ -125,7 +167,7 @@ export function AnnouncementEditor({
         </p>
       )}
       <div className="flex justify-end">
-        <Button disabled={write.isPending}>Save draft</Button>
+        <Button disabled={write.isPending}>{tr("Save draft")}</Button>
       </div>
     </form>
   );

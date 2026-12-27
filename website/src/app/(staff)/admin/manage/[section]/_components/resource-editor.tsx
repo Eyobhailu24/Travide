@@ -1,4 +1,6 @@
 "use client";
+import { useStrings } from "@/i18n/locale-provider";
+
 import { ApiError } from "@/api/client";
 import { useEffect, useState } from "react";
 import {
@@ -12,7 +14,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { AppearancePreview } from "./appearance-preview";
-import { NativeSelect, NativeSelectOption } from "./ui/native-select";
+import { SelectField, SelectOption } from "./ui/select";
 const defaults: Record<string, string> = {
   light_primary: "#141414",
   dark_primary: "#f5f5f5",
@@ -69,6 +71,8 @@ export function ResourceEditor({
   selected?: Row;
   onClose: () => void;
 }) {
+  const { t: tr, locale: uiLocale } = useStrings();
+
   const item = sections[section];
   const [values, setValues] = useState<Record<string, string>>(
     formValues(section, selected),
@@ -143,20 +147,18 @@ export function ResourceEditor({
             .filter((field) => !(selected && field.key === "code"))
             .map((field) => (
               <label key={field.key} className="grid gap-1 text-sm font-medium">
-                {field.title}
+                {tr(field.title)}
                 {field.type === "effect" ? (
-                  <NativeSelect
+                  <SelectField
                     value={values[field.key]}
-                    onChange={(event) =>
-                      setValues({ ...values, [field.key]: event.target.value })
+                    onValueChange={(value) =>
+                      setValues({ ...values, [field.key]: value })
                     }
                   >
-                    <NativeSelectOption value="none">None</NativeSelectOption>
-                    <NativeSelectOption value="snow">Snow</NativeSelectOption>
-                    <NativeSelectOption value="leaves">
-                      Leaves
-                    </NativeSelectOption>
-                  </NativeSelect>
+                    <SelectOption value="none">{tr("None")}</SelectOption>
+                    <SelectOption value="snow">{tr("Snow")}</SelectOption>
+                    <SelectOption value="leaves">{tr("Leaves")}</SelectOption>
+                  </SelectField>
                 ) : field.type === "upload" ? (
                   <>
                     <Input
@@ -176,7 +178,7 @@ export function ResourceEditor({
                     />
                     {values.photo_id && (
                       <span className="text-muted-foreground">
-                        Image attached
+                        {tr("Image attached")}
                       </span>
                     )}
                   </>
@@ -196,7 +198,7 @@ export function ResourceEditor({
                     required={!field.optional && field.type !== "permissions"}
                     placeholder={
                       field.type === "permissions"
-                        ? "Comma-separated permissions"
+                        ? tr("Comma-separated permissions")
                         : undefined
                     }
                     onChange={(event) =>
@@ -265,7 +267,8 @@ export function ResourceEditor({
                     }))
                   }
                 >
-                  Use {label(template)}
+                  {tr("Use")}
+                  {label(template)}
                 </Button>
               ))}
             </div>
@@ -279,11 +282,13 @@ export function ResourceEditor({
           )}
           <div className="col-span-full flex gap-2">
             <Button disabled={writePending}>
-              {selected || section === "billing" ? "Save changes" : "Create"}
+              {selected || section === "billing"
+                ? tr("Save changes")
+                : tr("Create")}
             </Button>
             {selected && (
               <Button type="button" variant="outline" onClick={() => select()}>
-                Reset
+                {tr("Reset")}
               </Button>
             )}
             {section === "billing" && plan.data && (
@@ -292,7 +297,7 @@ export function ResourceEditor({
                 variant="outline"
                 onClick={() => setValues(formValues(section, plan.data))}
               >
-                Load current offer
+                {tr("Load current offer")}
               </Button>
             )}
           </div>
