@@ -38,9 +38,9 @@ export function Reviews({ route }: NativeStackScreenProps<RootStack, "Reviews">)
     catch (failure) { setError(failure instanceof Error ? failure.message : "Try again."); }
     finally { setBusy(false); }
   }
-  const field = { color: palette.foreground, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 8, padding: 10 };
+  const field = { color: palette.foreground, backgroundColor: palette.surface, borderWidth: 0, borderColor: palette.border, borderRadius: 17, padding: 16, minHeight: 52 };
   const action = (label: string, handler: () => unknown) => <Pressable key={label} disabled={busy} accessibilityRole="button" onPress={() => void handler()}><Text style={{ color: palette.primary, fontWeight: "700" }}>{label}</Text></Pressable>;
-  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, gap: 13 }}>
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 22, gap: 20 }}>
     <Text style={{ color: palette.foreground, fontWeight: "700", fontSize: 24 }}>{title}</Text>
     <View style={{ flexDirection: "row", gap: 16 }}>{[1, 2, 3, 4, 5].map((value) => action(value === rating ? `✓ ${value}` : String(value), () => setRating(value)))}</View>
     <TextInput accessibilityLabel="Review note" style={field} placeholder="Add a review" placeholderTextColor={palette.muted} value={note} onChangeText={setNote} multiline maxLength={1000} />

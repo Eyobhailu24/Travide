@@ -59,7 +59,7 @@ export function TerminalCapture() {
     const submitted = await request<Revision>(`/terminal-revisions/${revision.id}/submit`, { token, method: "POST", body: { version: revision.version } });
     setSelected(submitted); setMessage("Terminal submitted for review."); await load();
   }); }
-  const field = { color: palette.foreground, borderColor: palette.border, backgroundColor: palette.surface, borderWidth: 1, borderRadius: 9, padding: 12 };
+  const field = { color: palette.foreground, borderColor: palette.border, backgroundColor: palette.surface, borderWidth: 0, borderRadius: 16, padding: 16, minHeight: 52 };
   const button = (label: string, run: () => unknown) => <Pressable accessibilityRole="button" disabled={busy} onPress={() => void run()} style={{ padding: 5 }}>
     <Text style={{ color: palette.primary, fontWeight: "700" }}>{label}</Text></Pressable>;
   const editable = selected?.status !== "pending";

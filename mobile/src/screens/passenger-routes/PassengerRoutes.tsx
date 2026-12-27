@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from "react-native";
 
 import { useSession } from "../../session/session-provider";
@@ -6,27 +7,29 @@ import { usePalette } from "../../styles/theme";
 import { usePublishedRoutes } from "./hooks/use-published-routes";
 
 export function PassengerRoutes() {
-  const { session, signOut } = useSession();
+  const { session } = useSession();
   const palette = usePalette();
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const { page, loading, error, load } = usePublishedRoutes(session?.token ?? "", search);
 
-  return <FlatList data={page?.items ?? []} keyExtractor={(item) => item.route_id} contentContainerStyle={{ padding: 18, gap: 12 }}
+  return <FlatList data={page?.items ?? []} keyExtractor={(item) => item.route_id} contentContainerStyle={{ padding: 22, gap: 12 }}
     refreshing={loading && !!page} onRefresh={() => void load()}
     ListHeaderComponent={<View style={{ gap: 12 }}>
+      <Text accessibilityRole="header" style={{ fontSize: 30, letterSpacing: -.8, fontWeight: "700", color: palette.foreground }}>Explore the city.</Text>
+      <Text style={{ color: palette.muted, marginBottom: 9 }}>Published routes and places to board.</Text>
       <TextInput accessibilityLabel="Search published routes" placeholder="Terminal or destination" placeholderTextColor={palette.muted}
         value={input} onChangeText={setInput} maxLength={120} onSubmitEditing={() => setSearch(input.trim())} returnKeyType="search"
-        style={{ borderWidth: 1, borderColor: palette.border, borderRadius: 10, padding: 12, color: palette.foreground, backgroundColor: palette.surface }} />
+        style={{ borderRadius: 17, padding: 16, minHeight: 56, fontSize: 16, color: palette.foreground, backgroundColor: palette.surface }} />
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
         <Pressable accessibilityRole="button" onPress={() => setSearch(input.trim())}><Text style={{ color: palette.primary, fontWeight: "600" }}>Search routes</Text></Pressable>
-        <Pressable accessibilityRole="button" onPress={() => void signOut()}><Text style={{ color: palette.primary }}>Sign out</Text></Pressable>
       </View>
       {error ? <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text> : null}
       {loading && !page ? <ActivityIndicator color={palette.primary} /> : null}
     </View>}
     ListEmptyComponent={!loading && !error ? <Text style={{ color: palette.muted }}>No published routes found.</Text> : undefined}
-    renderItem={({ item }) => <View style={{ padding: 14, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface, borderRadius: 12, gap: 5 }}>
+    renderItem={({ item }) => <View style={{ padding: 20, backgroundColor: palette.surface, borderRadius: 22, gap: 9 }}>
+      <View style={{ flexDirection: "row", gap: 9, alignItems: "center" }}><Ionicons name={item.transport_mode === "bus" ? "bus" : "bus-outline"} size={23} color={palette.foreground} /><Text style={{ color: palette.muted, fontSize: 12 }}>{item.subcity}</Text></View>
       <Text style={{ fontSize: 17, fontWeight: "600", color: palette.foreground }}>{item.terminal_name} → {item.destination_name}</Text>
       <Text style={{ color: palette.muted }}>{item.transport_mode === "bus" ? "Bus" : "Minibus"} · {item.subcity}</Text>
       <Text style={{ color: palette.foreground }}>{item.fare_min_minor === null ? "Fare unknown" :

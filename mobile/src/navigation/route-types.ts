@@ -1,9 +1,14 @@
+import type { JourneyResult } from "../api/journeys";
+import type { ResolvedLocation } from "../screens/journey-search/hooks/use-journey-search";
+
 export type RootStack = {
   SignIn: undefined;
   Submissions: undefined;
   CaptureRoute: { revisionId?: string } | undefined;
   TerminalCapture: undefined;
   JourneySearch: undefined;
+  DestinationSearch: { destination?: ResolvedLocation } | undefined;
+  JourneyResults: { result: JourneyResult; origin: ResolvedLocation; destination: ResolvedLocation };
   Routes: undefined;
   Profile: undefined;
   Subscription: undefined;

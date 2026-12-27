@@ -60,7 +60,7 @@ function luminance(hex: string) {
 }
 
 export function themeAccent(color: string | undefined, dark: boolean) {
-  const fallback = dark ? "#5aa7ff" : "#0067cc";
+  const fallback = dark ? "#f5f5f5" : "#141414";
   const surface = luminance(dark ? "#262626" : "#f5f5f5");
   const value = color && /^#[a-f0-9]{6}$/i.test(color) ? luminance(color) : surface;
   const accepted = Boolean(color) && (Math.max(value, surface) + .05) / (Math.min(value, surface) + .05) >= 4.5;

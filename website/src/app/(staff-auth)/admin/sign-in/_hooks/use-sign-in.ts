@@ -16,7 +16,7 @@ export function useSignIn() {
     }),
     onSuccess: (account) => {
       if (account?.staff_confirmation_required) { setConfirmation(true); return; }
-      router.replace("/admin/submissions"); router.refresh();
+      router.replace("/admin"); router.refresh();
     },
   });
   return { ...mutation, confirmation };

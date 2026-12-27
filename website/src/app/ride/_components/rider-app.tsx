@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, CreditCard, Route, UserRound } from "lucide-react";
+import { ArrowUpRight, Compass, CreditCard, Home, UserRound } from "lucide-react";
 import { ThemeControl } from "@/app/_components/theme-control";
 import { useSiteContent } from "@/app/_hooks/use-site-content";
 import { useRideAccount } from "../_hooks/use-ride-account";
@@ -10,9 +10,10 @@ import { RiderAuth } from "./rider-auth";
 import { RiderBilling } from "./rider-billing";
 import { RiderProfile } from "./rider-profile";
 import { RiderSearch } from "./rider-search";
+import { RiderRoutes } from "./rider-routes";
 import { Button } from "./ui/button";
 
-type View = "home" | "profile" | "billing";
+type View = "home" | "routes" | "profile" | "billing";
 
 export function RiderApp({ handoff, reference, api, locale, browserKey }: {
   handoff?: string; reference?: string; api: string; locale: "en" | "am"; browserKey?: string;
@@ -29,23 +30,22 @@ export function RiderApp({ handoff, reference, api, locale, browserKey }: {
   const requestedView = requiresVerification ? "profile"
     : reference || requiresBilling ? (view === "profile" ? "profile" : "billing") : view;
   const tabs = [
-    { value: "home", Icon: Route, label: am ? "መነሻ" : "Explore" },
-    { value: "billing", Icon: CreditCard, label: am ? "ደንበኝነት" : "Subscription" },
+    { value: "home", Icon: Home, label: am ? "መነሻ" : "Home" },
+    { value: "routes", Icon: Compass, label: am ? "መስመሮች" : "Routes" },
+    { value: "billing", Icon: CreditCard, label: am ? "ደንበኝነት" : "My pass" },
     { value: "profile", Icon: UserRound, label: am ? "መገለጫ" : "Profile" },
   ] as const;
   const ads = content?.ads ?? [];
-  return <div lang={am ? "am" : "en"} className="min-h-dvh">
+  return <div lang={am ? "am" : "en"} className="rider-page min-h-dvh pb-28">
     <header className="border-b border-border bg-background">
       <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <Link className="inline-flex items-center gap-2 text-xl font-bold tracking-tight" href="/">
-          <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground"><Route size={20} aria-hidden="true" /></span>Travide
-        </Link>
+        <Link className="text-2xl font-extrabold tracking-[-.08em]" href="/">travide<span className="text-[var(--location)]">.</span></Link>
         <ThemeControl am={am} />
       </div>
-      {profile.data && <nav aria-label={am ? "የተሳፋሪ ምናሌ" : "Passenger navigation"} className="mx-auto flex max-w-6xl flex-wrap gap-1 px-4 pb-2 sm:px-6">
-        {tabs.filter(({ value }) => value === "profile" || (!requiresVerification && (value !== "home" || !requiresBilling))).map(({ value, Icon, label }) =>
-          <Button key={value} size="sm" variant="ghost" aria-current={requestedView === value ? "page" : undefined}
-            className="aria-[current=page]:bg-accent aria-[current=page]:text-primary" onClick={() => setView(value)}><Icon />{label}</Button>)}
+      {profile.data && <nav aria-label={am ? "የተሳፋሪ ምናሌ" : "Passenger navigation"} className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-lg justify-around gap-1 border-t border-border bg-background/95 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 backdrop-blur">
+        {tabs.filter(({ value }) => value === "profile" || (!requiresVerification && (!requiresBilling || value === "billing"))).map(({ value, Icon, label }) =>
+          <Button key={value} variant="ghost" aria-current={requestedView === value ? "page" : undefined}
+            className="h-15 flex-1 flex-col gap-1 rounded-2xl text-[11px] text-muted-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground" onClick={() => setView(value)}><Icon className="size-5" />{label}</Button>)}
       </nav>}
     </header>
     <main className="mx-auto grid max-w-6xl gap-5 px-4 py-6 sm:px-6 sm:py-10">
@@ -53,6 +53,7 @@ export function RiderApp({ handoff, reference, api, locale, browserKey }: {
       {(profile.error || access.error) && <p role="alert" className="text-destructive">{profile.error?.message || access.error?.message}</p>}
       {profile.data === null && <div className="mx-auto w-full max-w-md"><RiderAuth handoff={handoff} initialLocale={locale} /></div>}
       {profile.data && requestedView === "profile" && <div className="mx-auto w-full max-w-2xl"><RiderProfile profile={profile.data} /></div>}
+      {profile.data && requestedView === "routes" && access.data?.search_allowed && <RiderRoutes am={am} />}
       {profile.data && requestedView === "billing" && <div className="mx-auto w-full max-w-lg">
         <RiderBilling reference={reference} active={access.data?.state === "active"} am={am} />
       </div>}
@@ -60,7 +61,7 @@ export function RiderApp({ handoff, reference, api, locale, browserKey }: {
         {content?.appearance?.effect && content.appearance.effect !== "none" && <div aria-hidden="true" className="seasonal-mark mx-auto w-full max-w-3xl text-end text-lg tracking-widest text-primary">
           {content.appearance.effect === "snow" ? "❄ · ❄" : "◆ · ◆"}
         </div>}
-        <RiderSearch locale={am ? "am" : "en"} browserKey={browserKey} homeExtras={ads.length > 0 &&
+        <RiderSearch accountKey={profile.data.email} locale={am ? "am" : "en"} browserKey={browserKey} homeExtras={ads.length > 0 &&
           <section aria-label={am ? "ማስታወቂያ" : "Sponsored"} className="grid gap-3 sm:grid-cols-2">
             {ads.map((ad) => {
               const title = am ? ad.title_am : ad.title;

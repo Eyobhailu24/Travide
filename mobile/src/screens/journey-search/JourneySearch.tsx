@@ -1,143 +1,84 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useFocusEffect } from "@react-navigation/native";
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { ActivityIndicator, BackHandler, Pressable, ScrollView, Text, View } from "react-native";
+import { Animated, Image, ImageBackground, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-import type { JourneyResult } from "../../api/journeys";
 import type { RootStack } from "../../navigation/route-types";
 import { useStrings } from "../../i18n/strings";
 import { useSession } from "../../session/session-provider";
 import { usePalette } from "../../styles/theme";
-import { fareLabel, JourneyItinerary } from "./components/journey-itinerary";
-import { JourneyMap, mapAvailable, PinPicker } from "./components/journey-map";
-import { LocationPicker } from "./components/location-picker";
-import { SeasonalEffect, SponsorAds } from "./components/home-extras";
-import { useJourneySearch } from "./hooks/use-journey-search";
+import { SponsorAds, SeasonalEffect } from "./components/home-extras";
+import { useRecentLocations } from "./hooks/use-recent-locations";
+import { useScreenMotion } from "./hooks/use-screen-motion";
 
 export function JourneySearch({ navigation }: NativeStackScreenProps<RootStack, "JourneySearch">) {
+  const p = usePalette();
+  const am = useStrings().locale === "am";
   const { session } = useSession();
-  const { copy, locale } = useStrings();
-  const am = locale === "am";
-  const palette = usePalette();
-  const token = session?.token ?? "";
-  const planner = useJourneySearch(token);
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [editing, setEditing] = useState(false);
-  const [pin, setPin] = useState<"origin" | "destination" | null>(null);
-  const [selected, setSelected] = useState(0);
-  const current = planner.result?.items[selected];
-  const stage = !editing ? "home" : current ? "results" : "search";
-  const canSearch = Boolean(planner.origin && planner.destination && !planner.busy);
-  const noJourney: Record<NonNullable<JourneyResult["reason"]>, string> = {
-    no_boarding_near_origin: copy.originEmpty, no_boarding_near_destination: copy.destinationEmpty,
-    no_verified_connection: copy.noRoute, same_location: copy.same,
-  };
-
-  useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [stage]);
-  useFocusEffect(useCallback(() => {
-    const listener = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (!editing) return false;
-      setEditing(false);
-      return true;
-    });
-    return () => listener.remove();
-  }, [editing]));
-
-  const editSearch = () => { planner.clearResult(); setEditing(true); };
-  const link = (label: string, press: () => void) => <Pressable accessibilityRole="button" onPress={press}
-    style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 9 }}>
-    <Text style={{ color: palette.primary, fontWeight: "600" }}>{label}</Text>
-  </Pressable>;
-
-  return <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }}>
-    <View style={{ borderBottomWidth: 1, borderColor: palette.border }}>
-      <View style={{ paddingHorizontal: 18, minHeight: 58, flexDirection: "row", alignItems: "center",
-        justifyContent: "space-between", gap: 12, width: "100%", maxWidth: 720, alignSelf: "center" }}>
-        {editing ? link(am ? "‹ መነሻ" : "‹ Home", () => setEditing(false))
-          : <Text style={{ fontWeight: "800", fontSize: 22, letterSpacing: -.7, color: palette.foreground }}>Travide</Text>}
-        {link(copy.profile, () => navigation.navigate("Profile"))}
-      </View>
-    </View>
-    <ScrollView ref={scroll} keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ padding: 16, paddingBottom: 30, gap: 16, width: "100%", maxWidth: 720, alignSelf: "center" }}>
-      {stage === "home" && <>
-        <View style={{ backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, padding: 18, gap: 12, borderRadius: 24 }}>
-          <Pressable onPress={editSearch} accessibilityRole="button" style={{ flexDirection: "row", minHeight: 44, alignItems: "center", gap: 8 }}>
-            <View style={{ backgroundColor: palette.location, borderRadius: 6, width: 10, height: 10 }} />
-            <Text style={{ color: palette.muted, flexShrink: 1 }}>{planner.origin?.label ?? (am ? "መነሻ ይምረጡ" : "Choose a starting point")}</Text>
-          </Pressable>
-          <Text accessibilityRole="header" style={{ color: palette.foreground, fontWeight: "800", fontSize: 40, letterSpacing: -.8 }}>{copy.to}</Text>
-          <Pressable accessibilityRole="button" onPress={editSearch}
-            style={{ minHeight: 56, borderRadius: 13, padding: 13, backgroundColor: palette.background, borderColor: palette.border,
-              borderWidth: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-            <Text style={{ flexShrink: 1, color: palette.foreground, fontWeight: "600", fontSize: 16 }}>{copy.choose}</Text>
-            <Text accessibilityElementsHidden importantForAccessibility="no" style={{ fontSize: 23, color: palette.location }}>›</Text>
-          </Pressable>
-          <Text style={{ color: palette.muted }}>{am ? "ሚኒባስ ታክሲ · አውቶቡስ" : "Minibus taxi · Bus"}</Text>
-        </View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
-          {link(copy.browse, () => navigation.navigate("Routes"))}
-          {link(copy.subscribe, () => navigation.navigate("Subscription"))}
-        </View>
-        <SeasonalEffect />
-        <SponsorAds />
-      </>}
-
-      {stage === "search" && <View style={{ gap: 17, padding: 16, borderWidth: 1, borderColor: palette.border, borderRadius: 18 }}>
-        <Text accessibilityRole="header" style={{ color: palette.foreground, fontWeight: "800", fontSize: 30 }}>{copy.to}</Text>
-        <LocationPicker token={token} label={copy.from} gps value={planner.origin}
-          onChange={(value) => planner.change("origin", value)} onChoosePin={mapAvailable ? () => setPin("origin") : undefined} />
-        <LocationPicker token={token} label={copy.destination} value={planner.destination}
-          onChange={(value) => planner.change("destination", value)} onChoosePin={mapAvailable ? () => setPin("destination") : undefined} />
-        {pin && <PinPicker close={() => setPin(null)} select={(coordinates) => {
-          planner.change(pin, { label: am ? "የካርታ ምልክት" : "Map pin", endpoint: { coordinates } });
-          setPin(null);
-        }} />}
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !canSearch }} disabled={!canSearch}
-          onPress={() => { setSelected(0); void planner.search(); }}
-          style={{ backgroundColor: palette.primary, minHeight: 51, padding: 13, alignItems: "center", justifyContent: "center",
-            borderRadius: 12, opacity: canSearch ? 1 : .55 }}>
-          {planner.busy ? <ActivityIndicator color={palette.onPrimary} accessibilityLabel={copy.searching} />
-            : <Text style={{ color: palette.onPrimary, fontWeight: "700" }}>{copy.journey}</Text>}
-        </Pressable>
-        {planner.error ? <Text accessibilityRole="alert" style={{ color: palette.error }}>{planner.error}</Text> : null}
-        {planner.result?.reason && <Text accessibilityLiveRegion="polite" style={{ color: palette.muted }}>{noJourney[planner.result.reason]}</Text>}
-      </View>}
-
-      {stage === "results" && current && <>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
-          <View style={{ flexShrink: 1 }}>
-            <Text style={{ color: palette.muted }}>{planner.origin?.label}</Text>
-            <Text accessibilityRole="header" style={{ color: palette.foreground, fontWeight: "800", fontSize: 24 }}>{planner.destination?.label}</Text>
-          </View>
-          {link(am ? "ፍለጋ ቀይር" : "Edit search", editSearch)}
-        </View>
-        {mapAvailable && <View style={{ borderRadius: 20, overflow: "hidden", backgroundColor: palette.surface }}>
-          <JourneyMap journey={current} />
-        </View>}
-        <View style={{ marginTop: mapAvailable ? -30 : 0, borderRadius: 20, borderWidth: 1, borderColor: palette.border,
-          padding: 14, gap: 10, backgroundColor: palette.background }}>
-          <View aria-hidden style={{ alignSelf: "center", width: 34, height: 4, borderRadius: 3, backgroundColor: palette.border }} />
-          <Text accessibilityRole="header" style={{ color: palette.foreground, fontSize: 20, fontWeight: "700" }}>{am ? "የጉዞ አማራጮች" : "Journey options"}</Text>
-          {planner.result?.items.map((route, index) => {
-            const modes = [...new Set(route.legs.flatMap((leg) => leg.kind === "ride"
-              ? [leg.transport_mode === "bus" ? (am ? "አውቶቡስ" : "Bus") : (am ? "ሚኒባስ ታክሲ" : "Minibus taxi")] : []))];
-            return <Pressable key={index} accessibilityRole="button" accessibilityState={{ selected: index === selected }}
-              onPress={() => setSelected(index)} style={{ padding: 12, minHeight: 56, flexDirection: "row", alignItems: "center",
-                justifyContent: "space-between", gap: 6, borderWidth: 1, borderRadius: 12,
-                backgroundColor: index === selected ? palette.accentSurface : palette.surface,
-                borderColor: index === selected ? palette.primary : palette.border }}>
-              <View style={{ flex: 1, gap: 3 }}>
-                <Text style={{ color: palette.foreground, fontWeight: "700" }}>{modes.join(" · ")}</Text>
-                <Text style={{ color: palette.muted }}>{route.transfers === 0 ? copy.direct : route.transfers + " " + (am ? "ቅያሬ" : route.transfers === 1 ? "transfer" : "transfers")}</Text>
+  const { locations } = useRecentLocations();
+  const motion = useScreenMotion();
+  const open = () => navigation.navigate("DestinationSearch");
+  return <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1, backgroundColor: p.background }}>
+    <ScrollView contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+      <Animated.View style={motion}>
+        <View style={{ paddingHorizontal: 22, paddingTop: 14, gap: 24 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Pressable accessibilityRole="button" onPress={open} style={{ flexDirection: "row", gap: 9, alignItems: "center", minHeight: 44, flex: 1 }}>
+              <View style={{ width: 17, height: 17, borderRadius: 9, backgroundColor: p.location + "30", alignItems: "center", justifyContent: "center" }}>
+                <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: p.location }} />
               </View>
-              <Text style={{ color: palette.foreground, fontWeight: "800", flexShrink: 1, textAlign: "right" }}>{fareLabel(route.total_fare, copy.fareUnknown)}</Text>
-            </Pressable>;
-          })}
-          <JourneyItinerary journey={current} onReview={(target, id, title) => navigation.navigate("Reviews", { target, id, title })} />
+              <Text style={{ fontSize: 16, color: p.foreground, fontWeight: "500" }}>{am ? "አሁን ያሉበት" : "Your starting point"}</Text>
+              <Ionicons name="chevron-down" size={15} color={p.muted} />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={am ? "መለያ" : "Your account"} onPress={() => navigation.navigate("Profile")}
+              style={{ height: 38, width: 38, borderRadius: 19, backgroundColor: p.surface, alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: p.foreground, fontWeight: "700", fontSize: 14 }}>{session?.account.display_name?.slice(0, 1).toUpperCase() || "T"}</Text>
+            </Pressable>
+          </View>
+          <View><Text style={{ fontSize: 12, letterSpacing: 1.7, color: p.muted, fontWeight: "700" }}>{am ? "አዲስ አበባ" : "MOVE AROUND ADDIS"}</Text>
+            <Text accessibilityRole="header" style={{ fontSize: 32, letterSpacing: -1.1, fontWeight: "700", color: p.foreground, marginTop: 5 }}>{am ? "ጉዞዎ ከዚህ ይጀምራል።" : "Your city. Your way."}</Text></View>
+          <Pressable accessibilityRole="button" onPress={open} style={({ pressed }) => ({ backgroundColor: p.surface, minHeight: 68, borderRadius: 22,
+            flexDirection: "row", alignItems: "center", gap: 13, paddingHorizontal: 20, opacity: pressed ? .75 : 1 })}>
+            <Ionicons name="search" size={26} color={p.foreground} /><Text style={{ fontSize: 24, fontWeight: "600", letterSpacing: -.6, color: p.foreground, flex: 1 }}>{am ? "ወዴት?" : "Where to?"}</Text>
+            <Ionicons name="arrow-forward" size={23} color={p.foreground} />
+          </Pressable>
         </View>
-      </>}
+        {!!locations.length && <View style={{ marginHorizontal: 22, marginTop: 20, borderBottomWidth: 1, borderColor: p.border }}>
+          {locations.slice(0, 2).map((item) => <Pressable key={item.label} accessibilityRole="button" onPress={() => navigation.navigate("DestinationSearch", { destination: item })}
+            style={{ minHeight: 74, flexDirection: "row", alignItems: "center", gap: 13, borderTopWidth: 1, borderColor: p.border }}>
+            <View style={{ width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: p.surface }}><Ionicons name="time-outline" size={21} color={p.foreground} /></View>
+            <View style={{ flex: 1, gap: 4 }}><Text numberOfLines={1} style={{ fontSize: 16, color: p.foreground, fontWeight: "600" }}>{item.label}</Text><Text style={{ fontSize: 12, color: p.muted }}>{am ? "የቅርብ ጊዜ መድረሻ" : "Recent destination"}</Text></View>
+            <Ionicons name="chevron-forward" color={p.muted} size={17} />
+          </Pressable>)}
+        </View>}
+        <View style={{ marginTop: 26, paddingHorizontal: 22 }}>
+          <Text accessibilityRole="header" style={{ fontSize: 21, fontWeight: "700", letterSpacing: -.4, color: p.foreground }}>{am ? "መንገድዎን ያግኙ" : "Find your way"}</Text>
+          <View style={{ flexDirection: "row", gap: 12, marginTop: 15 }}>
+            {([{ icon: "bus-outline", title: am ? "ሚኒባስ ታክሲ" : "Minibus taxi" },
+              { icon: "bus", title: am ? "አውቶቡስ" : "City bus" },
+              { icon: "navigate-outline", title: am ? "መስመሮች" : "All routes" }] as const).map((item) =>
+              <Pressable key={item.title} accessibilityRole="button" onPress={() => item.icon === "navigate-outline" ? navigation.navigate("Routes") : open()}
+                style={({ pressed }) => ({ flex: 1, gap: 9, alignItems: "center", opacity: pressed ? .65 : 1 })}>
+                <View style={{ height: 82, width: "100%", borderRadius: 25, backgroundColor: p.surface, alignItems: "center", justifyContent: "center" }}>
+                  {item.icon === "navigate-outline" ? <Ionicons name={item.icon} size={35} color={p.foreground} /> :
+                    <Image source={item.icon === "bus" ? require("../../../assets/city-bus.png") : require("../../../assets/minibus.png")} resizeMode="contain" style={{ width: "95%", height: 76 }} />}
+                </View><Text style={{ fontSize: 12, fontWeight: "600", color: p.foreground }}>{item.title}</Text>
+              </Pressable>)}
+          </View>
+        </View>
+        <Pressable accessibilityRole="button" onPress={open} style={{ marginHorizontal: 22, marginTop: 28, borderRadius: 24, overflow: "hidden" }}>
+          <ImageBackground source={require("../../../assets/addis-transit.png")} style={{ height: 210, justifyContent: "flex-end" }}>
+            <View style={{ backgroundColor: "#00000090", padding: 20, gap: 5 }}>
+              <Text style={{ color: "#fff", fontWeight: "700", fontSize: 22 }}>{am ? "አዲስን ይወቁ።" : "A little local knowledge."}</Text>
+              <Text style={{ color: "#eee", fontSize: 13 }}>{am ? "መሳፈሪያዎን ከመሄድዎ በፊት ይወቁ።" : "Know where to board before you head out."}</Text>
+            </View>
+          </ImageBackground>
+        </Pressable>
+        {session?.account.permissions.includes("routes.submit") && <Pressable accessibilityRole="button" onPress={() => navigation.navigate("Submissions")}
+          style={{ margin: 22, padding: 16, borderRadius: 18, backgroundColor: p.surface, flexDirection: "row", gap: 12, alignItems: "center" }}>
+          <Ionicons name="map-outline" size={24} color={p.foreground} /><Text style={{ color: p.foreground, flex: 1, fontWeight: "600" }}>{am ? "የመሪ ስራ ቦታ" : "Open guider workspace"}</Text><Ionicons name="arrow-forward" size={18} color={p.foreground} />
+        </Pressable>}
+        <View style={{ marginHorizontal: 22, marginTop: 22 }}><SeasonalEffect /><SponsorAds /></View>
+      </Animated.View>
     </ScrollView>
   </SafeAreaView>;
 }

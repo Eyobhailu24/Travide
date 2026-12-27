@@ -13,13 +13,13 @@ import { useSession } from "../../../session/session-provider";
 import { useWalkingShapes } from "../hooks/use-walking-shapes";
 
 const center = { latitude: 9.031, longitude: 38.74, latitudeDelta: .12, longitudeDelta: .12 };
-const lightColors = ["#0067cc", "#8252b7", "#a14c00", "#087c74"];
-const darkColors = ["#5aa7ff", "#d2a8ff", "#ffac68", "#69d6c8"];
+const lightColors = ["#171717", "#276ef1", "#8252b7", "#087c74"];
+const darkColors = ["#f5f5f5", "#5595ff", "#d2a8ff", "#69d6c8"];
 
 export const mapAvailable = Boolean(Platform.OS === "android" ? Constants.expoConfig?.extra?.androidMapConfigured :
   Platform.OS === "ios" && Constants.expoConfig?.extra?.iosMapConfigured);
 
-export function JourneyMap({ journey }: { journey: Journey }) {
+export function JourneyMap({ journey, fullScreen = false, bottomPadding = 35 }: { journey: Journey; fullScreen?: boolean; bottomPadding?: number }) {
   const ref = useRef<MapView>(null);
   const [ready, setReady] = useState(false);
   const { dark } = useThemePreference();
@@ -31,11 +31,11 @@ export function JourneyMap({ journey }: { journey: Journey }) {
     if (!ready) return;
     const coordinates = journey.legs.flatMap((leg) => leg.kind === "ride"
       ? leg.points.map(({ latitude, longitude }) => ({ latitude, longitude })) : [leg.origin, leg.destination]);
-    if (coordinates.length > 1) ref.current?.fitToCoordinates(coordinates, { edgePadding: { top: 35, right: 35, bottom: 35, left: 35 }, animated: false });
-  }, [journey, ready]);
+    if (coordinates.length > 1) ref.current?.fitToCoordinates(coordinates, { edgePadding: { top: fullScreen ? 150 : 35, right: 45, bottom: bottomPadding + 35, left: 45 }, animated: false });
+  }, [journey, ready, fullScreen, bottomPadding]);
   if (!mapAvailable) return null;
   let rideColor = 0;
-  return <MapView ref={ref} onMapReady={() => setReady(true)} style={{ height: 275 }}
+  return <MapView ref={ref} onMapReady={() => setReady(true)} style={fullScreen ? { flex: 1 } : { height: 275 }}
     provider={PROVIDER_GOOGLE} userInterfaceStyle={dark ? "dark" : "light"} initialRegion={center}>
     {journey.legs.flatMap((leg, index) => {
       if (leg.kind !== "ride") return [];

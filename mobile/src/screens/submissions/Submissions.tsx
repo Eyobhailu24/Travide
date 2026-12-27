@@ -14,7 +14,7 @@ export function Submissions({ navigation }: NativeStackScreenProps<RootStack, "S
   const palette = usePalette();
   const { page, loading, error, load } = useSubmissions(session?.token ?? "");
 
-  return <FlatList data={page?.items ?? []} keyExtractor={(item) => item.id} contentContainerStyle={{ padding: 18, gap: 12 }}
+  return <FlatList data={page?.items ?? []} keyExtractor={(item) => item.id} contentContainerStyle={{ padding: 22, gap: 15 }}
     refreshing={loading && !!page} onRefresh={() => void load()}
     ListHeaderComponent={<View style={{ gap: 13, marginBottom: 6 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
@@ -37,7 +37,7 @@ export function Submissions({ navigation }: NativeStackScreenProps<RootStack, "S
     </View>}
     ListEmptyComponent={!loading && !error ? <Text style={{ color: palette.muted }}>No submissions yet.</Text> : undefined}
     renderItem={({ item }) => <Pressable accessibilityRole="button" onPress={() => navigation.navigate("CaptureRoute", { revisionId: item.id })}
-      style={{ borderWidth: 1, borderColor: palette.border, borderRadius: 12, backgroundColor: palette.surface, padding: 14, gap: 4 }}>
+      style={{ borderWidth: 0, borderColor: palette.border, borderRadius: 21, backgroundColor: palette.surface, padding: 20, gap: 8 }}>
       <Text style={{ color: palette.foreground, fontSize: 16, fontWeight: "600" }}>{item.terminal_name} → {item.destination_name}</Text>
       <Text style={{ color: palette.muted }}>{statuses[item.status]} · {item.subcity}</Text>
     </Pressable>}

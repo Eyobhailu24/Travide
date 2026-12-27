@@ -1,8 +1,8 @@
 import { DarkTheme, DefaultTheme } from "@react-navigation/native";
 import { useHomeContent, useThemePreference } from "./appearance";
 
-export const light = { background: "#ffffff", foreground: "#141414", surface: "#f5f5f5", primary: "#0067cc", muted: "#595959", border: "#e3e3e3", error: "#a32620", onPrimary: "#ffffff", location: "#0067cc", accentSurface: "#eaf3fe" };
-export const dark = { background: "#1c1c1c", foreground: "#f5f5f5", surface: "#262626", primary: "#5aa7ff", muted: "#b8b8b8", border: "#424242", error: "#ffb6ac", onPrimary: "#000000", location: "#5aa7ff", accentSurface: "#222e3d" };
+export const light = { background: "#ffffff", foreground: "#141414", surface: "#f5f5f5", primary: "#141414", muted: "#676767", border: "#e5e5e5", error: "#a32620", onPrimary: "#ffffff", location: "#276ef1", accentSurface: "#ededed" };
+export const dark = { background: "#1b1b1b", foreground: "#f5f5f5", surface: "#272727", primary: "#f5f5f5", muted: "#b0b0b0", border: "#3c3c3c", error: "#ffb6ac", onPrimary: "#141414", location: "#5595ff", accentSurface: "#333333" };
 
 function luminance(hex: string) {
   const [r, g, b] = hex.slice(1).match(/../g)!.map((part) => {

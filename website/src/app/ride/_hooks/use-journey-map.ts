@@ -8,8 +8,8 @@ import type { Coordinates, Journey, WalkLeg } from "../journey-types";
 
 let configured = false;
 const center = { lat: 9.031, lng: 38.74 };
-const lightLines = ["#0067cc", "#8252b7", "#a14c00", "#087c74"];
-const darkLines = ["#5aa7ff", "#d2a8ff", "#ffac68", "#69d6c8"];
+const lightLines = ["#171717", "#276ef1", "#8252b7", "#087c74"];
+const darkLines = ["#f5f5f5", "#5595ff", "#d2a8ff", "#69d6c8"];
 const latLng = ({ latitude, longitude }: Coordinates) => ({ lat: latitude, lng: longitude });
 
 function useWalkingGeometry(journey: Journey, enabled: boolean) {

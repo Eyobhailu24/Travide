@@ -13,7 +13,8 @@ const sessionResponses = new Set(["/auth/login", "/accounts", "/social/exchange"
 async function proxy(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const path = `/${(await params).path.join("/")}`;
   const terminalPhoto = request.method === "GET" && new RegExp(`^/boarding-locations/${uuid}/photo$`, "i").test(path);
-  if (!publicPaths.test(path) && !riderPaths.test(path) && !terminalPhoto) return problem(404, "Not found.");
+  const publishedRoutes = request.method === "GET" && path === "/routes";
+  if (!publicPaths.test(path) && !riderPaths.test(path) && !terminalPhoto && !publishedRoutes) return problem(404, "Not found.");
   if (request.method !== "GET" && !sameOrigin(request)) return problem(403, "Invalid request origin.");
   const jar = await cookies();
   const token = jar.get(cookieName)?.value;

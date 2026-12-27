@@ -14,9 +14,9 @@ function parseCoordinate(value: string, bound: number) {
   return value.trim() && /^-?\d+(\.\d+)?$/.test(value.trim()) && Number.isFinite(number) && Math.abs(number) <= bound ? number : null;
 }
 
-export function LocationPicker({ label, value, onChange, token, gps, onChoosePin }: {
+export function LocationPicker({ label, value, onChange, token, gps, onChoosePin, autoFocus = false }: {
   label: string; value: ResolvedLocation | null; onChange: (location: ResolvedLocation | null) => void;
-  token: string; gps?: boolean; onChoosePin?: () => void;
+  token: string; gps?: boolean; onChoosePin?: () => void; autoFocus?: boolean;
 }) {
   const palette = usePalette();
   const [input, setInput] = useState("");
@@ -32,7 +32,7 @@ export function LocationPicker({ label, value, onChange, token, gps, onChoosePin
   const currentLabel = am ? "አሁን ያሉበት" : "Current location";
   const locationError = am ? "አካባቢዎን ማግኘት አልተቻለም። መሳፈሪያ ይምረጡ።" : "Location unavailable. Choose a boarding point.";
   const lookup = useLocationLookup(token, input, !value && !manual, sessionToken, locale);
-  const field = { borderWidth: 1, borderColor: palette.border, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 11, minHeight: 46,
+  const field = { borderWidth: 0, borderColor: palette.border, borderRadius: 17, paddingHorizontal: 16, paddingVertical: 16, minHeight: 56, fontSize: 16,
     color: palette.foreground, backgroundColor: palette.surface };
 
   const onChangeRef = useRef(onChange);
@@ -87,7 +87,7 @@ export function LocationPicker({ label, value, onChange, token, gps, onChoosePin
         <Text style={{ color: palette.primary, fontWeight: "600" }}>{am ? "ቀይር" : "Change"}</Text>
       </Pressable>
     </View> : <>
-      <TextInput style={field} value={input} maxLength={120} accessibilityLabel={`${label} search`}
+      <TextInput style={field} value={input} autoFocus={autoFocus} maxLength={120} accessibilityLabel={`${label} search`}
         placeholder={copy.choose} placeholderTextColor={palette.muted} editable={!manual}
         onChangeText={(text) => { requestId.current++; setFinding(false); setInput(text); setError(""); }} />
       <View style={{ flexDirection: "row", gap: 16, flexWrap: "wrap" }}>

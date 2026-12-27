@@ -1,57 +1,68 @@
-import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Platform, Pressable, ScrollView, Text, TextInput, View, KeyboardAvoidingView, ImageBackground, Animated, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState } from "react";
-
 import type { SocialProvider } from "../../api/account";
 import { usePalette } from "../../styles/theme";
 import { useAccountEntry } from "./hooks/use-account-entry";
+import { useScreenMotion } from "../journey-search/hooks/use-screen-motion";
 
 export function AccountEntry() {
-  const palette = usePalette();
-  const [locale, setLocale] = useState<"en" | "am">(() => Intl.DateTimeFormat().resolvedOptions().locale.startsWith("am") ? "am" : "en");
+  const p = usePalette();
+  const [locale, setLocale] = useState<"en" | "am">("en");
+  const [visible, setVisible] = useState(false);
   const form = useAccountEntry(locale);
+  const motion = useScreenMotion();
   const am = locale === "am";
-  const titles = am ? { login: "ግባ", signup: "መለያ ፍጠር", reset: "የይለፍ ቃል ቀይር", social: "ምዝገባውን ጨርስ" }
-    : { login: "Sign in", signup: "Create account", reset: "Reset password", social: "Complete signup" };
-  const providers: SocialProvider[] = Platform.OS === "ios" ? ["google", "facebook", "telegram", "apple"] : ["google", "facebook", "telegram"];
-  const input = { backgroundColor: palette.surface, color: palette.foreground, borderColor: palette.border,
-    borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10 };
+  const titles = am ? { login: "እንኳን ደህና መጡ።", signup: "አዲስን ይወቁ።", reset: "የይለፍ ቃል ቀይር", social: "ምዝገባውን ጨርስ" }
+    : { login: "Good to see you.", signup: "Make Addis yours.", reset: "A fresh start.", social: "Almost there." };
+  const providers: { provider: SocialProvider; icon: keyof typeof Ionicons.glyphMap; label: string }[] = [
+    { provider: "google", icon: "logo-google", label: "Google" },
+    { provider: "facebook", icon: "logo-facebook", label: "Facebook" },
+    { provider: "telegram", icon: "paper-plane-outline", label: "Telegram" },
+    ...(Platform.OS === "ios" ? [{ provider: "apple" as const, icon: "logo-apple" as const, label: "Apple" }] : []),
+  ];
+  const fieldStyle = { backgroundColor: p.surface, color: p.foreground, padding: 16, borderRadius: 16, fontSize: 16, minHeight: 56 };
   const newAccount = ["signup", "social"].includes(form.mode);
-  return <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }}>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 24 }}>
-      <View style={{ gap: 13, width: "100%", maxWidth: 440, alignSelf: "center" }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          <Text style={{ color: palette.primary, fontSize: 18, fontWeight: "700" }}>Travide</Text>
-          <Pressable accessibilityRole="button" onPress={() => setLocale(am ? "en" : "am")}><Text style={{ color: palette.primary }}>{am ? "English" : "አማርኛ"}</Text></Pressable>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: p.background }} edges={["top", "left", "right"]}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 35 }}>
+        <View style={{ paddingHorizontal: 24, paddingVertical: 15, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <Text style={{ color: p.foreground, fontWeight: "800", fontSize: 27, letterSpacing: -1 }}>travide<Text style={{ color: p.location }}>.</Text></Text>
+          <Pressable accessibilityRole="button" onPress={() => setLocale(am ? "en" : "am")} style={{ padding: 10, borderRadius: 20, backgroundColor: p.surface }}><Text style={{ color: p.foreground, fontSize: 13 }}>{am ? "English" : "አማርኛ"}</Text></Pressable>
         </View>
-        <Text accessibilityRole="header" style={{ color: palette.foreground, fontSize: 34, fontWeight: "700" }}>{titles[form.mode]}</Text>
-        {newAccount && <TextInput accessibilityLabel={am ? "ስም" : "Name"} placeholder={am ? "ስም" : "Name"} placeholderTextColor={palette.muted} value={form.name} onChangeText={form.setName} style={input} />}
-        <TextInput accessibilityLabel={am ? "ኢሜይል" : "Email"} placeholder={am ? "ኢሜይል" : "Email"} placeholderTextColor={palette.muted} autoCapitalize="none"
-          keyboardType="email-address" autoComplete="email" value={form.email} onChangeText={form.setEmail} style={input} />
-        {newAccount && <TextInput accessibilityLabel="Phone" placeholder="+251…" placeholderTextColor={palette.muted} keyboardType="phone-pad" value={form.phone} onChangeText={form.setPhone} style={input} />}
-        {form.mode === "reset" && form.resetSent && <TextInput accessibilityLabel={am ? "የማረጋገጫ ኮድ" : "Reset code"} placeholder={am ? "የማረጋገጫ ኮድ" : "Verification code"} placeholderTextColor={palette.muted}
-          keyboardType="number-pad" value={form.code} onChangeText={form.setCode} maxLength={6} style={input} />}
-        {form.mode !== "social" && (form.mode !== "reset" || form.resetSent) &&
-          <TextInput accessibilityLabel={am ? "የይለፍ ቃል" : "Password"} placeholder={am ? "የይለፍ ቃል" : "Password"} placeholderTextColor={palette.muted} secureTextEntry autoComplete={form.mode === "login" ? "current-password" : "new-password"}
-            value={form.password} onChangeText={form.setPassword} style={input} />}
-        {form.error ? <Text accessibilityRole="alert" style={{ color: palette.error }}>{form.error}</Text> : null}
-        {form.message ? <Text style={{ color: palette.muted }}>{form.message}</Text> : null}
-        <Pressable accessibilityRole="button" disabled={form.busy} onPress={() => void form.submit()}
-          style={{ backgroundColor: palette.primary, opacity: form.busy ? .55 : 1, borderRadius: 10, alignItems: "center", padding: 14 }}>
-          <Text style={{ color: palette.onPrimary, fontWeight: "700" }}>{form.busy ? am ? "ትንሽ ይጠብቁ…" : "Please wait…" : form.mode === "reset" && !form.resetSent ? am ? "ኮድ ላክ" : "Send code" : titles[form.mode]}</Text>
-        </Pressable>
-        {form.mode === "login" ? <>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Pressable onPress={() => form.changeMode("signup")}><Text style={{ color: palette.primary }}>{titles.signup}</Text></Pressable>
-            <Pressable onPress={() => form.changeMode("reset")}><Text style={{ color: palette.primary }}>{am ? "የይለፍ ቃል ረሱ?" : "Forgot password?"}</Text></Pressable>
-          </View>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {providers.map((provider) => <Pressable key={provider} accessibilityRole="button" disabled={form.busy} onPress={() => void form.social(provider)} style={input}>
-              <Text style={{ color: palette.foreground, textTransform: "capitalize" }}>{provider}</Text>
-            </Pressable>)}
-          </View>
-        </> : <Pressable onPress={() => form.changeMode("login")}><Text style={{ color: palette.primary }}>{am ? "ወደ መግቢያ ተመለስ" : "Back to sign-in"}</Text></Pressable>}
-      </View>
-    </ScrollView>
+        <ImageBackground source={require("../../../assets/addis-transit.png")} style={{ height: 165, marginHorizontal: 22, borderRadius: 24, overflow: "hidden", justifyContent: "flex-end" }}>
+          <View style={{ backgroundColor: "#00000045", padding: 18 }}><Text style={{ color: "#fff", fontSize: 13, fontWeight: "600" }}>{am ? "አዲስ አበባ፣ በመንገድዎ።" : "A better way around Addis."}</Text></View>
+        </ImageBackground>
+        <Animated.View style={[{ paddingHorizontal: 24, paddingTop: 24, gap: 13 }, motion]}>
+          <Text accessibilityRole="header" style={{ fontSize: 31, fontWeight: "700", letterSpacing: -.8, color: p.foreground }}>{titles[form.mode]}</Text>
+          <Text style={{ color: p.muted, fontSize: 14, lineHeight: 21, marginBottom: 8 }}>{newAccount ? (am ? "የ7 ቀን ነፃ ሙከራዎን ይጀምሩ።" : "Your seven-day free trial starts at signup.") : (am ? "ወደ ቀጣዩ መድረሻዎ ይቅረቡ።" : "Sign in and find your next connection.")}</Text>
+          {newAccount && <TextInput accessibilityLabel={am ? "ስም" : "Name"} placeholder={am ? "ስም" : "Full name"} placeholderTextColor={p.muted} value={form.name} onChangeText={form.setName} style={fieldStyle} />}
+          <TextInput accessibilityLabel={am ? "ኢሜይል" : "Email"} placeholder={am ? "ኢሜይል" : "Email address"} placeholderTextColor={p.muted} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" value={form.email} onChangeText={form.setEmail} style={fieldStyle} />
+          {newAccount && <TextInput accessibilityLabel={am ? "ስልክ" : "Phone"} placeholder="+251…" placeholderTextColor={p.muted} keyboardType="phone-pad" value={form.phone} onChangeText={form.setPhone} style={fieldStyle} />}
+          {form.mode === "reset" && form.resetSent && <TextInput accessibilityLabel={am ? "የማረጋገጫ ኮድ" : "Reset code"} placeholder={am ? "የማረጋገጫ ኮድ" : "Verification code"} placeholderTextColor={p.muted} keyboardType="number-pad" value={form.code} onChangeText={form.setCode} maxLength={6} style={fieldStyle} />}
+          {form.mode !== "social" && (form.mode !== "reset" || form.resetSent) && <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: p.surface, borderRadius: 16 }}>
+            <TextInput accessibilityLabel={am ? "የይለፍ ቃል" : "Password"} placeholder={am ? "የይለፍ ቃል" : "Password"} placeholderTextColor={p.muted} secureTextEntry={!visible} value={form.password} onChangeText={form.setPassword} style={[fieldStyle, { flex: 1 }]} />
+            <Pressable accessibilityRole="button" accessibilityLabel={visible ? "Hide password" : "Show password"} onPress={() => setVisible(!visible)} style={{ padding: 16 }}><Ionicons name={visible ? "eye-off-outline" : "eye-outline"} size={21} color={p.muted} /></Pressable>
+          </View>}
+          {form.mode === "login" && <Pressable accessibilityRole="button" onPress={() => form.changeMode("reset")} style={{ alignSelf: "flex-end", paddingVertical: 6 }}><Text style={{ color: p.muted, fontSize: 13 }}>{am ? "የይለፍ ቃል ረሱ?" : "Forgot password?"}</Text></Pressable>}
+          {form.error && <Text accessibilityRole="alert" style={{ color: p.error, lineHeight: 21 }}>{form.error}</Text>}
+          {form.message && <Text accessibilityLiveRegion="polite" style={{ color: p.muted }}>{form.message}</Text>}
+          <Pressable accessibilityRole="button" disabled={form.busy} onPress={() => void form.submit()} style={({ pressed }) => ({
+            minHeight: 56, borderRadius: 17, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10, backgroundColor: p.primary, opacity: pressed || form.busy ? .7 : 1 })}>
+            {form.busy ? <ActivityIndicator color={p.onPrimary} /> : <><Text style={{ color: p.onPrimary, fontWeight: "700", fontSize: 16 }}>{am ? "ቀጥል" : "Continue"}</Text><Ionicons name="arrow-forward" size={20} color={p.onPrimary} /></>}
+          </Pressable>
+          {form.mode === "login" && <>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 7 }}><View style={{ flex: 1, height: 1, backgroundColor: p.border }} /><Text style={{ color: p.muted, fontSize: 12 }}>{am ? "ወይም" : "or continue with"}</Text><View style={{ flex: 1, height: 1, backgroundColor: p.border }} /></View>
+            <View style={{ flexDirection: "row", gap: 10 }}>{providers.map(({ provider, icon, label }) =>
+              <Pressable key={provider} accessibilityRole="button" accessibilityLabel={"Continue with " + label} disabled={form.busy} onPress={() => void form.social(provider)}
+                style={{ flex: 1, minHeight: 54, borderRadius: 16, borderWidth: 1, borderColor: p.border, alignItems: "center", justifyContent: "center" }}><Ionicons name={icon} size={24} color={p.foreground} /></Pressable>)}</View>
+          </>}
+          <Pressable accessibilityRole="button" onPress={() => form.changeMode(form.mode === "login" ? "signup" : "login")} style={{ paddingVertical: 15, alignItems: "center" }}>
+            <Text style={{ color: p.muted, fontSize: 14 }}>{form.mode === "login" ? (am ? "አዲስ ነዎት? መለያ ይፍጠሩ" : "New here?  Create an account") : (am ? "መለያ አለዎት? ይግቡ" : "Already have an account?  Sign in")}</Text>
+          </Pressable>
+        </Animated.View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   </SafeAreaView>;
 }

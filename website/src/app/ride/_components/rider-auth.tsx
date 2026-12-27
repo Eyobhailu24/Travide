@@ -60,9 +60,11 @@ export function RiderAuth({ handoff, initialLocale }: { handoff?: string; initia
   const title = (am ? { login: "ግባ", signup: "መለያ ፍጠር", reset: "የይለፍ ቃል ቀይር", social: "ምዝገባውን ጨርስ" }
     : { login: "Sign in", signup: "Create account", reset: "Reset password", social: "Complete signup" })[mode];
   const signup = mode === "signup" || mode === "social";
-  return <Card lang={locale} className="mx-auto w-full max-w-md"><CardHeader><div className="flex items-center justify-between">
-    <CardTitle>{title}</CardTitle><Button type="button" variant="ghost" onClick={() => setLocale(am ? "en" : "am")}>{am ? "English" : "አማርኛ"}</Button>
-  </div></CardHeader><CardContent>
+  return <Card lang={locale} className="page-enter mx-auto w-full max-w-md overflow-hidden border-0 bg-background p-0">
+    <img src="/addis-transit.png" alt="" className="h-40 w-full rounded-3xl object-cover" />
+    <CardHeader className="px-1"><div className="flex items-center justify-between">
+    <CardTitle>{mode === "login" ? (am ? "እንኳን ደህና መጡ።" : "Good to see you.") : title}</CardTitle><Button type="button" variant="ghost" onClick={() => setLocale(am ? "en" : "am")}>{am ? "English" : "አማርኛ"}</Button>
+  </div><p className="text-sm text-muted-foreground">{signup ? (am ? "የ7 ቀን ነፃ ሙከራዎን ይጀምሩ።" : "Your seven-day free trial starts at signup.") : (am ? "ወደ ቀጣዩ መድረሻዎ።" : "Find your next connection.")}</p></CardHeader><CardContent className="px-1">
     <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); mutate("form"); }}>
       {signup && <Input aria-label="Name" placeholder={am ? "ስም" : "Name"} value={name} onChange={(event) => setName(event.target.value)} required />}
       <Input type="email" aria-label="Email" placeholder={am ? "ኢሜይል" : "Email"} value={email} onChange={(event) => setEmail(event.target.value)} required />
