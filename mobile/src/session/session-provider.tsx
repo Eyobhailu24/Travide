@@ -1,5 +1,11 @@
 import * as SecureStore from "expo-secure-store";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { AppState } from "react-native";
 
 import { readAccess, type Access } from "../api/account";
@@ -28,20 +34,31 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       try {
         const token = await SecureStore.getItemAsync(storageKey);
         if (!token) return;
-        const [account, access] = await Promise.all([request<Account>("/auth/me", { token }), readAccess(token)]);
+        const [account, access] = await Promise.all([
+          request<Account>("/auth/me", { token }),
+          readAccess(token),
+        ]);
         if (active) setSession({ account, token, access });
       } catch (error) {
-        if (error instanceof ApiError && error.status === 401) await SecureStore.deleteItemAsync(storageKey);
+        if (error instanceof ApiError && error.status === 401)
+          await SecureStore.deleteItemAsync(storageKey);
       } finally {
         if (active) setLoading(false);
       }
     }
     void restore();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function signIn(credentials: Credentials) {
-    await accept(await request<Login>("/auth/login", { method: "POST", body: credentials }));
+    await accept(
+      await request<Login>("/auth/login", {
+        method: "POST",
+        body: credentials,
+      }),
+    );
   }
 
   async function accept(result: Login) {
@@ -53,27 +70,61 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const token = session?.token;
   const refresh = useCallback(async () => {
     if (!token) return;
-    const [account, access] = await Promise.all([request<Account>("/auth/me", { token }), readAccess(token)]);
-    setSession((previous) => previous?.token === token ? { account, access, token } : previous);
+    const [account, access] = await Promise.all([
+      request<Account>("/auth/me", { token }),
+      readAccess(token),
+    ]);
+    setSession((previous) =>
+      previous?.token === token ? { account, access, token } : previous,
+    );
   }, [token]);
 
   useEffect(() => {
     if (!token) return;
-    const listener = AppState.addEventListener("change", (state) => { if (state === "active") void refresh().catch(() => undefined); });
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refresh().catch(() => undefined);
+    });
     const end = session?.access.until;
     const until = end ? new Date(end).valueOf() - Date.now() : -1;
-    const timer = until > 0 && until < 2_147_483_647 ? setTimeout(() => void refresh().catch(() => undefined), until + 500) : null;
-    return () => { listener.remove(); if (timer) clearTimeout(timer); };
+    const timer =
+      until > 0 && until < 2_147_483_647
+        ? setTimeout(() => void refresh().catch(() => undefined), until + 500)
+        : null;
+    return () => {
+      listener.remove();
+      if (timer) clearTimeout(timer);
+    };
   }, [token, refresh, session?.access.until]);
 
   async function signOut() {
     const token = session?.token;
     setSession(null);
     await SecureStore.deleteItemAsync(storageKey);
-    if (token) await request<void>("/auth/logout", { method: "POST", token }).catch(() => undefined);
+    if (token) {
+      const device = await SecureStore.getItemAsync(
+        "travide.push-device",
+      ).catch(() => null);
+      if (device)
+        await request<void>(`/notifications/devices/${device}`, {
+          method: "DELETE",
+          token,
+        }).catch(() => undefined);
+      await SecureStore.deleteItemAsync("travide.push-device").catch(
+        () => undefined,
+      );
+      await request<void>("/auth/logout", { method: "POST", token }).catch(
+        () => undefined,
+      );
+    }
   }
 
-  return <Context.Provider value={{ session, loading, signIn, signOut, accept, refresh }}>{children}</Context.Provider>;
+  return (
+    <Context.Provider
+      value={{ session, loading, signIn, signOut, accept, refresh }}
+    >
+      {children}
+    </Context.Provider>
+  );
 }
 
 export function useSession() {

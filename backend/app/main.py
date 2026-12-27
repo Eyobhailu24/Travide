@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import uuid4
@@ -15,9 +16,20 @@ from app.integrations.google_routes.client import create_google_routes
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings().validate_runtime()
     app.state.google_routes = create_google_routes()
+    from app.modules.notifications.worker import run_worker
+
+    stop = asyncio.Event()
+    worker = (
+        asyncio.create_task(run_worker(stop))
+        if settings().notification_worker_enabled
+        else None
+    )
     try:
         yield
     finally:
+        stop.set()
+        if worker is not None:
+            await worker
         if app.state.google_routes is not None:
             await app.state.google_routes.transport.close()
 

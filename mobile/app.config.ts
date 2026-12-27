@@ -15,11 +15,37 @@ export default {
   android: { package: "com.travide.app" },
   plugins: [
     "expo-web-browser",
+    "expo-notifications",
     "expo-iap",
     "expo-secure-store",
-    ["expo-location", { locationWhenInUsePermission: "Use your location to position a terminal or route point." }],
-    ["expo-image-picker", { photosPermission: "Choose a terminal photo for a route submission.", cameraPermission: "Take a terminal photo.", microphonePermission: false }],
-    ["react-native-maps", { androidGoogleMapsApiKey: androidMapKey, iosGoogleMapsApiKey: iosMapKey }],
+    [
+      "expo-location",
+      {
+        locationWhenInUsePermission:
+          "Use your location to position a terminal or route point.",
+      },
+    ],
+    [
+      "expo-image-picker",
+      {
+        photosPermission: "Choose a terminal photo for a route submission.",
+        cameraPermission: "Take a terminal photo.",
+        microphonePermission: false,
+      },
+    ],
+    [
+      "react-native-maps",
+      {
+        androidGoogleMapsApiKey: androidMapKey,
+        iosGoogleMapsApiKey: iosMapKey,
+      },
+    ],
   ],
-  extra: { androidMapConfigured: Boolean(androidMapKey), iosMapConfigured: Boolean(iosMapKey) },
+  extra: {
+    ...(process.env.EAS_PROJECT_ID
+      ? { eas: { projectId: process.env.EAS_PROJECT_ID } }
+      : {}),
+    androidMapConfigured: Boolean(androidMapKey),
+    iosMapConfigured: Boolean(iosMapKey),
+  },
 } satisfies ExpoConfig;

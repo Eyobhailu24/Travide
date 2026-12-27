@@ -1,0 +1,325 @@
+"use client";
+import { useState } from "react";
+import {
+  useManagement,
+  useResourceTable,
+  type Row,
+} from "../_hooks/use-management";
+import { sections, type Section } from "./sections";
+import { Button } from "./ui/button";
+import { NativeSelect, NativeSelectOption } from "./ui/native-select";
+import { Input } from "./ui/input";
+import { Card, CardContent } from "./ui/card";
+import { ConfirmAction } from "../../../_components/confirm-action";
+const id = (row: Row) => String(row.id ?? row.code);
+const label = (row: Row) =>
+  String(row.display_name ?? row.name ?? row.reason ?? row.id);
+export function ResourceDetails({
+  section,
+  selected,
+  onClose,
+  onSelect,
+  canArchive,
+}: {
+  section: Section;
+  canArchive: boolean;
+  selected: Row;
+  onClose: () => void;
+  onSelect: (row: Row) => void;
+}) {
+  const item = sections[section];
+  const [aux, setAux] = useState("");
+  const [pendingAction, setPendingAction] = useState<{
+    path: string;
+    method: string;
+    body?: Row;
+  }>();
+  const { mutate } = useManagement(item.path, null, "", false);
+  const aliasLinks = useManagement(
+    `/admin/boarding-locations/${id(selected)}/aliases`,
+    null,
+    "",
+    section === "directory",
+  );
+  const roles = useResourceTable(
+    "roles",
+    { page: 1, page_size: 100, sort: "label", q: "", status: "", mode: "" },
+    section === "users",
+  );
+  const writePending = mutate.isPending;
+  function select() {
+    onClose();
+  }
+  function perform(operation: { path: string; method: string; body?: Row }) {
+    mutate.mutate(operation, {
+      onSuccess: (result) => {
+        setPendingAction(undefined);
+        if (section === "users" && result) onSelect(result);
+        else if (section !== "directory") onClose();
+      },
+    });
+  }
+  function action(path: string, method: string, body?: Row) {
+    const operation = { path, method, body };
+    if (method === "DELETE" || body?.active === false)
+      setPendingAction(operation);
+    else perform(operation);
+  }
+  return (
+    <div className="pt-4">
+      {selected && section === "users" && (
+        <Card>
+          <CardContent className="flex flex-wrap gap-2 pt-6">
+            <div className="w-full space-y-3">
+              <p className="text-sm text-muted-foreground">
+                {String(selected.email)}
+              </p>
+              <p className="text-sm">
+                Current roles:{" "}
+                {Array.isArray(selected.roles)
+                  ? selected.roles.join(", ")
+                  : "None"}
+              </p>
+              <NativeSelect
+                aria-label="Choose role"
+                value={aux}
+                onChange={(event) => setAux(event.target.value)}
+              >
+                <NativeSelectOption value="">Choose role</NativeSelectOption>
+                {roles.data?.items.map((role) => (
+                  <NativeSelectOption
+                    key={String(role.code)}
+                    value={String(role.code)}
+                  >
+                    {String(role.label)}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+              {roles.error && (
+                <p role="alert" className="text-sm text-destructive">
+                  {roles.error.message}
+                </p>
+              )}
+            </div>
+            <Button
+              disabled={!aux || writePending}
+              onClick={() =>
+                action(
+                  `${item.path}/${id(selected)}/roles/${encodeURIComponent(aux.trim())}`,
+                  "PUT",
+                )
+              }
+            >
+              Assign role
+            </Button>
+            <Button
+              variant="outline"
+              disabled={!aux || writePending}
+              onClick={() =>
+                action(
+                  `${item.path}/${id(selected)}/roles/${encodeURIComponent(aux.trim())}`,
+                  "DELETE",
+                )
+              }
+            >
+              Revoke role
+            </Button>
+            <Button
+              variant="outline"
+              disabled={writePending}
+              onClick={() => {
+                action(`${item.path}/${id(selected)}`, "PATCH", {
+                  active: !selected.active,
+                });
+              }}
+            >
+              {selected.active ? "Suspend" : "Reactivate"}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+      {selected && section === "reports" && (
+        <Card>
+          <CardContent className="grid gap-2 pt-6">
+            <Input
+              aria-label="Resolution note"
+              placeholder="Resolution note"
+              value={aux}
+              onChange={(event) => setAux(event.target.value)}
+            />
+            <div className="flex gap-2">
+              {(selected.target_kind === "review"
+                ? ["resolve", "recheck", "hide-review"]
+                : ["resolve", "recheck"]
+              ).map((name) => (
+                <Button
+                  key={name}
+                  variant="outline"
+                  disabled={aux.trim().length < 3 || writePending}
+                  onClick={() =>
+                    action(`${item.path}/${id(selected)}/${name}`, "POST", {
+                      resolution: aux,
+                    })
+                  }
+                >
+                  {name}
+                </Button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+      {selected && section === "directory" && (
+        <Card>
+          <CardContent className="grid gap-2 pt-6">
+            <p className="font-medium">{label(selected)} · aliases</p>
+            <Input
+              aria-label="Location alias"
+              value={aux}
+              onChange={(event) => setAux(event.target.value)}
+            />
+            <Button
+              disabled={aux.trim().length < 2}
+              onClick={() =>
+                action(`${item.path}/${id(selected)}/aliases`, "POST", {
+                  name: aux,
+                })
+              }
+            >
+              Add alias
+            </Button>
+            {aliasLinks.query.data?.items.map((alias) => (
+              <div
+                key={id(alias)}
+                className="flex flex-wrap items-center gap-2"
+              >
+                <span>{String(alias.name)}</span>
+                <Button
+                  variant="ghost"
+                  disabled={aux.trim().length < 2}
+                  onClick={() =>
+                    action(
+                      `${item.path}/${id(selected)}/aliases/${id(alias)}`,
+                      "PATCH",
+                      { name: aux },
+                    )
+                  }
+                >
+                  Rename to input
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    action(
+                      `${item.path}/${id(selected)}/aliases/${id(alias)}`,
+                      "DELETE",
+                    )
+                  }
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+      {selected && section === "terminals" && (
+        <Card>
+          <CardContent className="grid gap-3 pt-6">
+            <p className="font-semibold">
+              {label(selected)} · {String(selected.subcity)}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {String(selected.landmark)}
+            </p>
+            <a
+              className="text-sm text-primary underline"
+              target="_blank"
+              rel="noreferrer"
+              href={`https://www.google.com/maps/search/?api=1&query=${selected.latitude},${selected.longitude}`}
+            >
+              Open terminal in Google Maps
+            </a>
+            <img
+              src={`/api/staff/terminal-photos/${selected.photo_id}`}
+              alt="Guider terminal photo"
+              className="max-h-72 rounded object-contain"
+            />
+            {selected.status === "pending" && (
+              <>
+                <Input
+                  aria-label="Terminal review note"
+                  placeholder="Review note"
+                  value={aux}
+                  onChange={(event) => setAux(event.target.value)}
+                />
+                <div className="flex gap-2">
+                  <Button
+                    disabled={writePending}
+                    onClick={() => {
+                      mutate.mutate(
+                        {
+                          path: `${item.path}/${id(selected)}/approve`,
+                          method: "POST",
+                          body: { version: selected.version },
+                        },
+                        { onSuccess: () => select() },
+                      );
+                    }}
+                  >
+                    Approve terminal
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={writePending || aux.trim().length < 3}
+                    onClick={() => {
+                      mutate.mutate(
+                        {
+                          path: `${item.path}/${id(selected)}/request-changes`,
+                          method: "POST",
+                          body: { version: selected.version, note: aux },
+                        },
+                        { onSuccess: () => select() },
+                      );
+                    }}
+                  >
+                    Request changes
+                  </Button>
+                </div>
+              </>
+            )}
+            {selected.status === "approved" && canArchive && (
+              <Button
+                variant="destructive"
+                onClick={() =>
+                  action(`/admin/terminals/${selected.terminal_id}`, "DELETE")
+                }
+              >
+                Archive terminal
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {mutate.error && (
+        <p role="alert" className="mt-4 text-sm text-destructive">
+          {mutate.error.message}
+        </p>
+      )}
+      <ConfirmAction
+        open={Boolean(pendingAction)}
+        onOpenChange={(open) => {
+          if (!open) setPendingAction(undefined);
+        }}
+        title="Confirm this change?"
+        description={`This changes ${label(selected)}. Associated history will be preserved.`}
+        pending={writePending}
+        error={mutate.error?.message}
+        onConfirm={() => {
+          if (pendingAction) perform(pendingAction);
+        }}
+      />
+    </div>
+  );
+}

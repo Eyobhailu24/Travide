@@ -19,6 +19,11 @@ from app.modules.places.routes import router as places
 from app.modules.reviews.routes import router as reviews
 from app.modules.subscriptions.routes import router as billing
 
+from app.modules.admin_tables.routes import router as admin_tables
+from app.modules.accounts.routes.session_management import router as session_management
+from app.modules.notifications.routes.passengers import router as notifications
+from app.modules.notifications.routes.admin import router as notification_admin
+
 router = APIRouter(prefix="/api/v1")
 router.include_router(sessions)
 router.include_router(photos)
@@ -38,3 +43,10 @@ router.include_router(billing)
 router.include_router(location_admin)
 router.include_router(terminal_admin)
 router.include_router(coverage)
+
+router.include_router(admin_tables)
+
+router.include_router(session_management)
+
+router.include_router(notifications)
+router.include_router(notification_admin)

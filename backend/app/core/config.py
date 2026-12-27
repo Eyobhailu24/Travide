@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./.data/travide.db"
     media_directory: Path = Path(".data/media")
     session_hours: int = 24
+    notification_worker_enabled: bool = True
+    push_delivery_enabled: bool = False
+    expo_push_access_token: str | None = None
     r2_account_id: str | None = None
     r2_bucket: str | None = None
     r2_access_key_id: str | None = None
@@ -55,19 +58,33 @@ class Settings(BaseSettings):
     @property
     def sqlalchemy_url(self) -> str:
         if self.database_url.startswith("postgresql://"):
-            return self.database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+            return self.database_url.replace(
+                "postgresql://", "postgresql+psycopg://", 1
+            )
         return self.database_url
 
     def validate_runtime(self) -> None:
-        r2 = (self.r2_account_id, self.r2_bucket, self.r2_access_key_id, self.r2_secret_access_key)
+        r2 = (
+            self.r2_account_id,
+            self.r2_bucket,
+            self.r2_access_key_id,
+            self.r2_secret_access_key,
+        )
         if any(r2) and not all(r2):
             raise ValueError("Configure all four R2 settings together.")
-        if self.app_env == "production" and (self.sqlalchemy_url.startswith("sqlite") or not all(r2)):
+        if self.app_env == "production" and (
+            self.sqlalchemy_url.startswith("sqlite") or not all(r2)
+        ):
             raise ValueError("Production requires PostgreSQL and private R2 storage.")
-        if self.app_env == "production" and (not self.verification_secret or len(self.verification_secret) < 32
-                                             or not self.public_api_origin.startswith("https://")
-                                             or not self.website_origin.startswith("https://")):
-            raise ValueError("Production requires a verification secret of at least 32 characters and HTTPS origins.")
+        if self.app_env == "production" and (
+            not self.verification_secret
+            or len(self.verification_secret) < 32
+            or not self.public_api_origin.startswith("https://")
+            or not self.website_origin.startswith("https://")
+        ):
+            raise ValueError(
+                "Production requires a verification secret of at least 32 characters and HTTPS origins."
+            )
 
 
 @lru_cache
