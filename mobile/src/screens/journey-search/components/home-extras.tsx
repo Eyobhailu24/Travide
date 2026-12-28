@@ -1,15 +1,5 @@
 import { localize } from "../../../i18n/catalog";
-import { useEffect, useRef, useState } from "react";
-import {
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  Image,
-  Linking,
-  Pressable,
-  Text,
-  View,
-} from "react-native";
+import { Image, Linking, Pressable, Text, View } from "react-native";
 
 import { publicAssetUrl } from "../../../api/client";
 import { useStrings } from "../../../i18n/strings";
@@ -56,67 +46,6 @@ export function SponsorAds() {
           </Text>
         </Pressable>
       ))}
-    </View>
-  );
-}
-
-export function SeasonalEffect() {
-  const effect = useHomeContent().appearance?.effect;
-  const [reduced, setReduced] = useState(true);
-  const motion = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then(setReduced);
-    const sub = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      setReduced,
-    );
-    return () => sub.remove();
-  }, []);
-  useEffect(() => {
-    if (reduced || !effect || effect === "none") return;
-    const loop = Animated.loop(
-      Animated.timing(motion, {
-        toValue: 1,
-        duration: 3600,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
-    );
-    loop.start();
-    return () => {
-      loop.stop();
-      motion.setValue(0);
-    };
-  }, [effect, reduced, motion]);
-  if (reduced || !effect || effect === "none") return null;
-  return (
-    <View
-      pointerEvents="none"
-      accessible={false}
-      style={{ height: 26, overflow: "hidden" }}
-    >
-      <Animated.Text
-        style={{
-          position: "absolute",
-          right: 10,
-          color: effect === "snow" ? "#5595ba" : "#a76e24",
-          opacity: motion.interpolate({
-            inputRange: [0, 0.45, 1],
-            outputRange: [0, 0.7, 0],
-          }),
-          transform: [
-            {
-              translateY: motion.interpolate({
-                inputRange: [0, 1],
-                outputRange: [-8, 18],
-              }),
-            },
-          ],
-          letterSpacing: 14,
-        }}
-      >
-        {effect === "snow" ? "❄ · ❄" : "◆ · ◆"}
-      </Animated.Text>
     </View>
   );
 }

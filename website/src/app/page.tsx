@@ -1,3 +1,4 @@
+import { PaymentReturn } from "./_components/payment-return";
 import { NotificationLink } from "./_components/notification-link";
 import { LanguageSelect } from "./_components/language-select";
 import { getServerStrings } from "@/i18n/server";
@@ -19,7 +20,11 @@ import { PlanCaption } from "./_components/plan-caption";
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ lang?: string; notification?: string }>;
+  searchParams: Promise<{
+    lang?: string;
+    payment?: string;
+    notification?: string;
+  }>;
 }) {
   const { t: tr, locale: uiLocale } = await getServerStrings(
     (await searchParams).lang,
@@ -56,6 +61,7 @@ export default async function Home({
           </Button>
         </nav>
       </header>
+      <PaymentReturn reference={(await searchParams).payment} />
       <NotificationLink id={(await searchParams).notification} />
       <section className="relative mx-3 overflow-hidden rounded-[2rem] bg-[#1b1b1b] text-white sm:mx-5 lg:mx-8">
         <img

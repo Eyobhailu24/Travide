@@ -40,10 +40,6 @@ class Settings(BaseSettings):
     facebook_graph_version: str = "v25.0"
     telegram_client_id: str | None = None
     telegram_client_secret: str | None = None
-    apple_client_id: str | None = None
-    apple_team_id: str | None = None
-    apple_login_key_id: str | None = None
-    apple_login_key_file: Path | None = None
     chapa_secret_key: str | None = None
     play_package_name: str = "com.travide.app"
     play_notification_audience: str | None = None

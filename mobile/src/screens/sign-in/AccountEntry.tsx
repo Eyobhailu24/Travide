@@ -44,15 +44,6 @@ export function AccountEntry() {
     { provider: "google", icon: "logo-google", label: "Google" },
     { provider: "facebook", icon: "logo-facebook", label: "Facebook" },
     { provider: "telegram", icon: "paper-plane-outline", label: "Telegram" },
-    ...(Platform.OS === "ios"
-      ? [
-          {
-            provider: "apple" as const,
-            icon: "logo-apple" as const,
-            label: "Apple",
-          },
-        ]
-      : []),
   ];
   const fieldStyle = {
     backgroundColor: p.surface,

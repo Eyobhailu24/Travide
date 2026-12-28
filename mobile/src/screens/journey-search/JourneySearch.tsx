@@ -1,3 +1,4 @@
+import { PassOfferCard } from "./components/pass-offer-card";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import {
@@ -16,7 +17,8 @@ import { useStrings } from "../../i18n/strings";
 import { useNotifications } from "../../notifications/notification-provider";
 import { useSession } from "../../session/session-provider";
 import { usePalette } from "../../styles/theme";
-import { SponsorAds, SeasonalEffect } from "./components/home-extras";
+import { SeasonalBackground } from "./components/seasonal-background";
+import { SponsorAds } from "./components/home-extras";
 import { useRecentLocations } from "./hooks/use-recent-locations";
 import { useScreenMotion } from "./hooks/use-screen-motion";
 
@@ -38,6 +40,7 @@ export function JourneySearch({
       edges={["top", "left", "right"]}
       style={{ flex: 1, backgroundColor: p.background }}
     >
+      <SeasonalBackground />
       <ScrollView
         contentContainerStyle={{ paddingBottom: Math.max(24, bottomInset) }}
         showsVerticalScrollIndicator={false}
@@ -385,6 +388,7 @@ export function JourneySearch({
               </View>
             </ImageBackground>
           </Pressable>
+          <PassOfferCard open={() => navigation.navigate("Subscription")} />
           {session?.account.permissions.includes("routes.submit") && (
             <Pressable
               accessibilityRole="button"
@@ -407,7 +411,6 @@ export function JourneySearch({
             </Pressable>
           )}
           <View style={{ marginHorizontal: 22, marginTop: 22 }}>
-            <SeasonalEffect />
             <SponsorAds />
           </View>
         </Animated.View>

@@ -1,12 +1,14 @@
 from typing import Annotated
-from fastapi import APIRouter, Path
-from sqlalchemy import select
+
 from app.api.dependencies import CurrentActor, Db
+from app.integrations.identity_providers.social import SUPPORTED_PROVIDERS
 from app.modules.accounts.profile_models import SocialIdentity
 from app.modules.accounts.services.session_management import (
     active_sessions,
     revoke_session,
 )
+from fastapi import APIRouter, Path
+from sqlalchemy import select
 
 router = APIRouter(prefix="/accounts/me", tags=["Account sessions"])
 
@@ -31,7 +33,8 @@ def identities(db: Db, actor: CurrentActor):
         "items": list(
             db.scalars(
                 select(SocialIdentity.provider).where(
-                    SocialIdentity.account_id == actor.account.id
+                    SocialIdentity.account_id == actor.account.id,
+                    SocialIdentity.provider.in_(SUPPORTED_PROVIDERS),
                 )
             )
         )

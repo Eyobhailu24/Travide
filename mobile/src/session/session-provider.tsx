@@ -17,6 +17,7 @@ type Session = { account: Account; token: string; access: Access };
 type SessionContext = {
   session: Session | null;
   loading: boolean;
+  signInSequence: number;
   signIn: (credentials: Credentials) => Promise<void>;
   signOut: () => Promise<void>;
   accept: (result: Login) => Promise<void>;
@@ -27,6 +28,7 @@ const Context = createContext<SessionContext | null>(null);
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [signInSequence, setSignInSequence] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -64,6 +66,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   async function accept(result: Login) {
     const access = await readAccess(result.access_token);
     await SecureStore.setItemAsync(storageKey, result.access_token);
+    if (!session || session.account.id !== result.account.id)
+      setSignInSequence((value) => value + 1);
     setSession({ account: result.account, token: result.access_token, access });
   }
 
@@ -120,7 +124,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <Context.Provider
-      value={{ session, loading, signIn, signOut, accept, refresh }}
+      value={{
+        session,
+        loading,
+        signInSequence,
+        signIn,
+        signOut,
+        accept,
+        refresh,
+      }}
     >
       {children}
     </Context.Provider>

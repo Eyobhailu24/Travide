@@ -26,6 +26,6 @@ export type RootStack = {
   ChangePassword: undefined;
   LinkedAccounts: undefined;
   AccountSettings: undefined;
-  Subscription: undefined;
+  Subscription: { checkoutReference?: string } | undefined;
   Reviews: { target: "route" | "terminal"; id: string; title: string };
 };

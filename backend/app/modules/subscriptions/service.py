@@ -12,7 +12,14 @@ from sqlalchemy.orm import Session
 
 
 def plan_for(db: Session) -> Plan:
-    return db.get(Plan, "monthly") or Plan(id="monthly", default_minor=10000)
+    row = db.scalar(
+        select(Plan).where(Plan.is_default.is_(True), Plan.status == "published")
+    )
+    if row is None:
+        raise Problem(
+            503, "plan_unavailable", "No subscription plan is currently published."
+        )
+    return row
 
 
 def access_state(db: Session, actor) -> dict:
@@ -69,31 +76,6 @@ def require_verified(db: Session, actor) -> AccountProfile:
             403, "verification_required", "Verify your email and phone to continue."
         )
     return profile
-
-
-def start_checkout(db: Session, actor, provider: str):
-    require_verified(db, actor)
-    if access_state(db, actor)["state"] == "active":
-        raise Problem(
-            409,
-            "subscription_already_active",
-            "This account already has an active subscription.",
-        )
-    if provider == "chapa":
-        plan = plan_for(db)
-        row = Subscription(
-            id=str(uuid4()),
-            external_id=uuid4().hex,
-            account_id=actor.account.id,
-            provider=provider,
-            amount_minor=plan.default_minor,
-            currency="ETB",
-            status="pending",
-            product="monthly",
-        )
-        db.add(row)
-        db.commit()
-        return row
 
 
 def remember_native(

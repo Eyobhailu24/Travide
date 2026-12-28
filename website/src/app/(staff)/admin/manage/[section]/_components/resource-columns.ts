@@ -40,6 +40,7 @@ export const columns: Record<string, Column[]> = {
     { key: "updated_at", label: "Updated", sort: "updated_at" },
   ],
   billing: [
+    { key: "account_name", label: "Passenger" },
     { key: "provider", label: "Provider", sort: "provider" },
     { key: "status", label: "Status", sort: "status" },
     { key: "amount_minor", label: "Amount", sort: "amount_minor" },

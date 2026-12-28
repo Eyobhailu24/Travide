@@ -10,6 +10,8 @@ from app.core.config import settings
 from app.core.database import utc_now
 from app.core.problems import Problem
 from app.integrations.identity_providers.social import (
+    SUPPORTED_PROVIDERS,
+    SocialProvider,
     authorization_url,
     identity_from_code,
 )
@@ -34,7 +36,7 @@ from sqlalchemy import delete, select
 from starlette.concurrency import run_in_threadpool
 
 router = APIRouter(prefix="/social", tags=["Social sign-in"])
-ProviderName = Literal["google", "facebook", "telegram", "apple"]
+ProviderName = SocialProvider
 
 
 class SocialStart(BaseModel):
@@ -143,6 +145,7 @@ def exchange(body: SocialProof, db: Db):
     )
     if (
         not attempt
+        or attempt.provider not in SUPPORTED_PROVIDERS
         or not attempt.subject
         or comparable_time(attempt.expires_at) <= utc_now()
         or not secrets.compare_digest(attempt.challenge, challenge_for(body.verifier))

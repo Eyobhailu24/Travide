@@ -35,7 +35,7 @@ export type Identity = {
   display_name?: string;
   locale?: "en" | "am" | "om";
 };
-export type SocialProvider = "google" | "facebook" | "telegram" | "apple";
+export type SocialProvider = "google" | "facebook" | "telegram";
 export type SocialResult = Login | ({ verification_required: true } & Identity);
 
 export const readAccess = (token: string) =>

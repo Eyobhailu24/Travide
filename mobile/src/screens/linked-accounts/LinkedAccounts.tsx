@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Platform, Pressable, ScrollView, Text } from "react-native";
+import { Pressable, ScrollView, Text } from "react-native";
 import { usePalette } from "../../styles/theme";
 import { useStrings } from "../../i18n/strings";
 import { useProfile } from "../profile/hooks/use-profile";
@@ -14,9 +14,6 @@ export function LinkedAccounts() {
     { name: "google", label: "Google", icon: "logo-google" },
     { name: "facebook", label: "Facebook", icon: "logo-facebook" },
     { name: "telegram", label: "Telegram", icon: "paper-plane-outline" },
-    ...(Platform.OS === "ios"
-      ? [{ name: "apple", label: "Apple", icon: "logo-apple" } as const]
-      : []),
   ] as const;
   return (
     <ScrollView contentContainerStyle={{ padding: 22, gap: 16 }}>

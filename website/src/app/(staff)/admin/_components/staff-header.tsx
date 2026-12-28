@@ -114,7 +114,7 @@ const links = [
     group: "Platform",
   },
   {
-    href: "/admin/manage/billing",
+    href: "/admin/billing",
     label: "Subscriptions",
     Icon: CreditCard,
     permission: "billing.manage",

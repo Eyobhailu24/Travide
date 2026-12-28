@@ -6,15 +6,15 @@ import { forward, problem, sameOrigin } from "@/api/responses";
 
 const uuid = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
 const readable = new RegExp(
-  `^/(?:admin/notifications(?:/${uuid})?|accounts/me(?:/(?:sessions|identities))?|admin/tables/[a-z-]+|admin/(?:route|terminal)-revisions|admin/route-revisions/${uuid}/published-baseline|route-revisions/${uuid}|terminal-photos/${uuid}|boarding-locations|billing/plan|billing/admin/subscriptions|admin/boarding-locations(?:/${uuid}/aliases)?|admin/(?:transfer-links|users|roles|role-templates|sponsor-ads|appearance|reports|audit-events|permissions|coverage)(?:/[a-z0-9-]+)?)$`,
+  `^/(?:admin/notifications(?:/${uuid})?|accounts/me(?:/(?:sessions|identities))?|admin/tables/[a-z-]+|admin/(?:route|terminal)-revisions|admin/route-revisions/${uuid}/published-baseline|route-revisions/${uuid}|terminal-photos/${uuid}|boarding-locations|billing/plan|billing/admin/subscriptions|billing/admin/plans(?:/[a-zA-Z0-9_-]{1,20})?|admin/boarding-locations(?:/${uuid}/aliases)?|admin/(?:transfer-links|users|roles|role-templates|sponsor-ads|appearance|reports|audit-events|permissions|coverage)(?:/[a-z0-9-]+)?)$`,
   "i",
 );
 const creatable = new RegExp(
-  `^/(?:admin/notifications(?:/${uuid}/publish)?|accounts/me/(?:contact-codes|verify-contact|password)|admin/(?:(?:route|terminal)-revisions/${uuid}/(?:approve|request-changes|reject)|boarding-locations/${uuid}/aliases|transfer-links|roles|role-templates|sponsor-photos|sponsor-ads(?:/${uuid}/publish)?|appearance(?:/${uuid}/(?:publish|restore))?|reports/${uuid}/(?:resolve|recheck|hide-review)|coverage/sign-off))$`,
+  `^/(?:billing/admin/plans(?:/[a-zA-Z0-9_-]{1,20}/(?:publish|default))?|admin/notifications(?:/${uuid}/publish)?|accounts/me/(?:contact-codes|verify-contact|password)|admin/(?:(?:route|terminal)-revisions/${uuid}/(?:approve|request-changes|reject)|boarding-locations/${uuid}/aliases|transfer-links|roles|role-templates|sponsor-photos|sponsor-ads(?:/${uuid}/publish)?|appearance(?:/${uuid}/(?:publish|restore))?|reports/${uuid}/(?:resolve|recheck|hide-review)|coverage/sign-off))$`,
   "i",
 );
 const editable = new RegExp(
-  `^/(?:admin/notifications/${uuid}|accounts/me(?:/sessions/[a-f0-9]{64})?|billing/admin/plan|admin/(?:boarding-locations/${uuid}/aliases/${uuid}|users/${uuid}(?:/roles/[a-z0-9-]+)?|transfer-links/${uuid}|roles/[a-z0-9-]+|role-templates/${uuid}|routes/${uuid}|terminals/${uuid}|sponsor-ads/${uuid}|appearance/${uuid}))$`,
+  `^/(?:admin/notifications/${uuid}|accounts/me(?:/sessions/[a-f0-9]{64})?|billing/admin/plan|billing/admin/plans/[a-zA-Z0-9_-]{1,20}|admin/(?:boarding-locations/${uuid}/aliases/${uuid}|users/${uuid}(?:/roles/[a-z0-9-]+)?|transfer-links/${uuid}|roles/[a-z0-9-]+|role-templates/${uuid}|routes/${uuid}|terminals/${uuid}|sponsor-ads/${uuid}|appearance/${uuid}))$`,
   "i",
 );
 type Context = { params: Promise<{ path: string[] }> };

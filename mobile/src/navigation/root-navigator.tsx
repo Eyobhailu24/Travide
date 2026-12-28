@@ -1,3 +1,6 @@
+import { useCheckoutNavigation } from "./hooks/use-checkout-navigation";
+import { useSubscriptionPrompt } from "./hooks/use-subscription-prompt";
+import { SubscriptionPrompt } from "./components/subscription-prompt";
 import {
   NavigationContainer,
   useNavigationContainerRef,
@@ -54,6 +57,12 @@ export function RootNavigator() {
   const navigation = useNavigationContainerRef<RootStack>();
   const { pendingId, consumePending } = useNotifications();
   const [ready, setReady] = useState(false);
+  useCheckoutNavigation(
+    navigation,
+    ready,
+    Boolean(session && session.access.state !== "verification_required"),
+  );
+  const passPrompt = useSubscriptionPrompt();
   useEffect(() => {
     if (!loading && ready && session && pendingId) {
       navigation.navigate("NotificationDetail", { id: pendingId });
@@ -283,6 +292,17 @@ export function RootNavigator() {
               </Stack.Group>
             )}
           </Stack.Navigator>
+          <SubscriptionPrompt
+            open={passPrompt.open && ready}
+            close={passPrompt.close}
+            subscribe={() => {
+              passPrompt.close();
+              navigation.navigate("Subscription");
+            }}
+            trial={passPrompt.trial}
+            price={passPrompt.plan?.default_minor}
+            until={passPrompt.until}
+          />
           {bottomVisible && (
             <BottomNavigation
               active={active}

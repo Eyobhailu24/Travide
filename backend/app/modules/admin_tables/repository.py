@@ -1,29 +1,30 @@
 from dataclasses import dataclass
-from datetime import datetime, UTC
-from sqlalchemy import select, or_, func
+from datetime import UTC, datetime
+
 from app.core.problems import Problem
-from app.modules.access.models import AccountRole, Role, RolePermission
 from app.modules.access.admin_models import RoleTemplate
+from app.modules.access.models import AccountRole, Role, RolePermission
 from app.modules.access.service import ROLE_PERMISSIONS
 from app.modules.accounts.models import Account
 from app.modules.accounts.profile_models import AccountProfile
 from app.modules.audit.models import AuditEvent
 from app.modules.boarding_locations.models import BoardingLocation
 from app.modules.boarding_locations.repository import (
-    published_locations,
     filter_location_names,
+    published_locations,
 )
+from app.modules.boarding_locations.services.transfers import transfer_view
 from app.modules.boarding_locations.terminal_models import (
-    TerminalRevision,
     TerminalListing,
+    TerminalRevision,
 )
 from app.modules.boarding_locations.terminal_repository import latest_approved_terminal
 from app.modules.boarding_locations.transfer_models import TransferLink
-from app.modules.boarding_locations.services.transfers import transfer_view
-from app.modules.content.models import SponsorAd, AppearancePreset
+from app.modules.content.models import AppearancePreset, SponsorAd
 from app.modules.reviews.models import Report
 from app.modules.subscriptions.models import Subscription
 from app.modules.transit_routes.models import RouteRevision, TransitRoute
+from sqlalchemy import func, or_, select
 
 
 @dataclass(frozen=True)
@@ -81,7 +82,7 @@ SPECS = {
         Subscription,
         "billing.manage",
         ("provider", "status", "valid_until", "amount_minor", "updated_at"),
-        ("provider",),
+        ("provider", "account_id", "plan_id"),
         "-updated_at",
     ),
     "audit": TableSpec(
@@ -135,7 +136,7 @@ STATUS_VALUES = {
     "submissions": {"draft", "pending", "approved", "changes_requested", "discarded"},
     "sponsors": {"draft", "published", "archived"},
     "appearance": {"draft", "published", "archived"},
-    "billing": {"pending", "active", "expired", "refunded"},
+    "billing": {"pending", "active", "expired", "refunded", "failed", "cancelled"},
 }
 
 
@@ -163,24 +164,28 @@ def statement_for(resource, spec, query):
     if resource == "transfers":
         statement = statement.where(TransferLink.archived_at.is_(None))
     if query.q:
-        statement = (
-            filter_location_names(statement, query.q)
-            if resource == "directory"
-            else statement.where(
+        if resource == "billing":
+            statement = statement.join(
+                Account, Account.id == Subscription.account_id
+            ).where(
                 or_(
-                    *(
-                        getattr(model, field).icontains(query.q, autoescape=True)
-                        for field in spec.search
-                    )
+                    Account.display_name.icontains(query.q, autoescape=True),
+                    Account.email.icontains(query.q, autoescape=True),
+                    Subscription.account_id.icontains(query.q, autoescape=True),
+                    Subscription.provider.icontains(query.q, autoescape=True),
+                    Subscription.plan_id.icontains(query.q, autoescape=True),
+                    (Subscription.provider == "chapa")
+                    & Subscription.external_id.icontains(query.q, autoescape=True),
                 )
             )
-        )
+        else:
+            statement = text_search(statement, resource, spec, query.q)
     if query.status:
         if query.status not in STATUS_VALUES.get(resource, set()):
             raise Problem(422, "invalid_filter", "Choose a supported status.")
-        if resource == "users":
-            if query.status not in {"active", "suspended"}:
-                raise Problem(422, "invalid_filter", "Choose an account status.")
+        if resource == "billing":
+            statement = statement.where(billing_status_column() == query.status)
+        elif resource == "users":
             statement = statement.where(Account.active == (query.status == "active"))
         elif hasattr(model, "status"):
             statement = statement.where(model.status == query.status)
@@ -191,7 +196,69 @@ def statement_for(resource, spec, query):
     return statement
 
 
+def text_search(statement, resource, spec, q):
+    model = spec.model
+    return (
+        filter_location_names(statement, q)
+        if resource == "directory"
+        else statement.where(
+            or_(
+                *(
+                    getattr(model, field).icontains(q, autoescape=True)
+                    for field in spec.search
+                )
+            )
+        )
+    )
+
+
+def billing_status_column():
+    from app.core.database import utc_now
+    from sqlalchemy import and_, case
+
+    return case(
+        (
+            and_(
+                Subscription.status == "active", Subscription.valid_until <= utc_now()
+            ),
+            "expired",
+        ),
+        else_=Subscription.status,
+    )
+
+
 def row_view(db, resource, row):
+    if resource == "billing":
+        from app.core.database import utc_now
+        from app.modules.accounts.services.onboarding import comparable_time
+
+        account = db.get(Account, row.account_id)
+        status = (
+            "expired"
+            if row.status == "active"
+            and row.valid_until
+            and comparable_time(row.valid_until) <= utc_now()
+            else row.status
+        )
+        fields = (
+            "id",
+            "account_id",
+            "provider",
+            "plan_id",
+            "plan_version",
+            "amount_minor",
+            "currency",
+            "valid_until",
+            "verified_at",
+            "created_at",
+            "updated_at",
+        )
+        return {key: serialize_value(getattr(row, key)) for key in fields} | {
+            "status": status,
+            "account_name": account.display_name if account else row.account_id,
+            "payment_reference": row.external_id if row.provider == "chapa" else None,
+        }
+
     if resource == "users":
         profile = db.get(AccountProfile, row.id)
         return {
@@ -238,7 +305,11 @@ def read_table(db, resource, spec, query):
     field = sort.removeprefix("-")
     if field not in spec.fields:
         raise Problem(422, "invalid_sort", "Choose a supported sort column.")
-    column = getattr(spec.model, field)
+    column = (
+        billing_status_column()
+        if resource == "billing" and field == "status"
+        else getattr(spec.model, field)
+    )
     pk = getattr(spec.model, "code" if resource == "roles" else "id")
     order = (
         (column.desc().nulls_last(), pk.desc())

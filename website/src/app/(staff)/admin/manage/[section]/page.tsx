@@ -1,5 +1,5 @@
 import { staffAccount } from "@/api/backend";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Management } from "./_components/management";
 import {
   sections,
@@ -17,6 +17,7 @@ export default async function ManagementPage({
   const account = await staffAccount();
   if (!account?.permissions.includes(sectionPermissions[section as Section]))
     notFound();
+  if (section === "billing") redirect("/admin/billing");
   return (
     <Management
       key={section}
