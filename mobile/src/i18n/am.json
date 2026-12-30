@@ -392,5 +392,7 @@
   "Image storage is temporarily unavailable. Please try again.": "የምስል ማከማቻ ለጊዜው አይገኝም። እንደገና ይሞክሩ።",
   "The image could not be saved in the database. Ask the administrator to check migrations and database access.": "ምስሉን በውሂብ ጎታ ማስቀመጥ አልተቻለም። አስተዳዳሪው ማይግሬሽኖችንና የውሂብ ጎታ ፍቃድ እንዲያረጋግጥ ይጠይቁ።",
   "The image server returned an invalid response. Please try again.": "የምስል አገልጋዩ ትክክል ያልሆነ ምላሽ መልሷል። እንደገና ይሞክሩ።",
-  "Image upload failed. The backend returned an internal error.": "ምስል መስቀል አልተሳካም። የጀርባ አገልጋዩ ውስጣዊ ስህተት መልሷል።"
+  "Image upload failed. The backend returned an internal error.": "ምስል መስቀል አልተሳካም። የጀርባ አገልጋዩ ውስጣዊ ስህተት መልሷል።",
+  "Travide returned an invalid response. Please try again.": "ትራቫይድ ልክ ያልሆነ ምላሽ መልሷል። እንደገና ይሞክሩ።",
+  "Complete contact verification before linking this sign-in method.": "ይህን የመግቢያ ዘዴ ከማገናኘትዎ በፊት ኢሜይልና ስልክዎን ያረጋግጡ።"
 }

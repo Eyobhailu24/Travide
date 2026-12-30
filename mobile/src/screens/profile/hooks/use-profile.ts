@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   readProfile,
@@ -16,6 +16,7 @@ export function useProfile() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const actionPending = useRef(false);
   const load = useCallback(
     () =>
       readProfile(token)
@@ -26,18 +27,21 @@ export function useProfile() {
   useEffect(() => {
     void load();
   }, [load]);
-  async function action(run: () => Promise<void>, done: string) {
+  async function action(run: () => Promise<void | boolean>, done: string) {
+    if (actionPending.current) return false;
+    actionPending.current = true;
     setBusy(true);
     setError("");
     setMessage("");
     try {
-      await run();
+      if ((await run()) === false) return false;
       setMessage(done);
       return true;
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Try again.");
       return false;
     } finally {
+      actionPending.current = false;
       setBusy(false);
     }
   }
@@ -89,9 +93,13 @@ export function useProfile() {
   const link = (provider: SocialProvider) =>
     action(async () => {
       const flow = await openSocial(provider, token);
-      if (!flow) return;
+      if (!flow) return false;
       const result = await exchangeSocial(flow);
-      if ("access_token" in result) await accept(result);
+      if (!("access_token" in result))
+        throw new Error(
+          "Complete contact verification before linking this sign-in method.",
+        );
+      await accept(result);
     }, "Sign-in method linked.");
   return {
     profile,

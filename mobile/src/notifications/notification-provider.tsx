@@ -153,8 +153,8 @@ export function NotificationProvider({
       setUnreadCount(0);
       setPushStatus(native ? "unknown" : "preview");
       if (native) {
-        void native.setBadgeCountAsync(0);
-        void native.dismissAllNotificationsAsync();
+        void native.setBadgeCountAsync(0).catch(() => undefined);
+        void native.dismissAllNotificationsAsync().catch(() => undefined);
       }
       return;
     }
@@ -175,12 +175,15 @@ export function NotificationProvider({
     const rotation = native?.addPushTokenListener(() => {
       void register(false);
     });
-    void native?.getLastNotificationResponseAsync().then((value) => {
-      if (!cancelled && value) {
-        open(value.notification.request.content.data?.notification_id);
-        void native?.clearLastNotificationResponseAsync();
-      }
-    });
+    void native
+      ?.getLastNotificationResponseAsync()
+      .then((value) => {
+        if (!cancelled && value) {
+          open(value.notification.request.content.data?.notification_id);
+          void native?.clearLastNotificationResponseAsync();
+        }
+      })
+      .catch(() => undefined);
     const foreground = AppState.addEventListener("change", (state) => {
       if (state === "active") {
         void refresh();

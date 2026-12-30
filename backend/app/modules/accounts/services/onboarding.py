@@ -54,7 +54,14 @@ def create_account(
             "account_exists",
             "An account already uses this email. Sign in to continue.",
         ) from None
-    db.add(AccountProfile(account_id=account.id, phone=phone, locale=locale))
+    db.add(
+        AccountProfile(
+            account_id=account.id,
+            phone=phone,
+            locale=locale,
+            trial_started_at=utc_now(),
+        )
+    )
     db.flush()
     return account
 
@@ -149,7 +156,7 @@ def consume_code(db: Session, account: Account, channel: str, code: str) -> str:
 def confirm_contact(
     db: Session, account: Account, channel: str, code: str
 ) -> AccountProfile:
-    # Serialize both contact channels so simultaneous confirmations start exactly one trial.
+    # Serialize both contact channels and their one-time access/notification changes.
     db.execute(
         update(Account).where(Account.id == account.id).values(active=Account.active)
     )
@@ -162,27 +169,32 @@ def confirm_contact(
     else:
         profile.phone = destination
         profile.phone_verified_at = now
-    if (
-        profile.email_verified_at
-        and profile.phone_verified_at
-        and not profile.trial_started_at
-    ):
-        profile.trial_started_at = now
+    if profile.email_verified_at and profile.phone_verified_at:
+        if not profile.trial_started_at:
+            # Legacy profiles retain their existing profile creation date.
+            profile.trial_started_at = profile.created_at
+        from app.modules.notifications.models import NotificationEvent
         from app.modules.notifications.services.events import enqueue_event
 
-        enqueue_event(
-            db,
-            key=f"account.verified:{account.id}",
-            title="Your account is ready",
-            title_om="Herregni kee qophaa’eera",
-            body_om="Imeelii fi bilbilli kee mirkanaa’aniiru. Paasii fi daandiiwwan ilaaluuf Travide bani.",
-            title_am="መለያዎ ዝግጁ ነው",
-            body="Your contacts are verified. Open Travide to check your pass and find routes.",
-            body_am="ኢሜይልና ስልክዎ ተረጋግጠዋል። ደንበኝነትዎንና መስመሮችን ለማየት ትራቫይድን ይክፈቱ።",
-            category="account",
-            target_kind="account",
-            account_id=account.id,
+        ready_event = db.scalar(
+            select(NotificationEvent.id).where(
+                NotificationEvent.dedupe_key == f"account.verified:{account.id}"
+            )
         )
+        if ready_event is None:
+            enqueue_event(
+                db,
+                key=f"account.verified:{account.id}",
+                title="Your account is ready",
+                title_om="Herregni kee qophaa’eera",
+                body_om="Imeelii fi bilbilli kee mirkanaa’aniiru. Paasii fi daandiiwwan ilaaluuf Travide bani.",
+                title_am="መለያዎ ዝግጁ ነው",
+                body="Your contacts are verified. Open Travide to check your pass and find routes.",
+                body_am="ኢሜይልና ስልክዎ ተረጋግጠዋል። ደንበኝነትዎንና መስመሮችን ለማየት ትራቫይድን ይክፈቱ።",
+                category="account",
+                target_kind="account",
+                account_id=account.id,
+            )
         if db.get(AccountRole, (account.id, "passenger")) is None:
             db.add(AccountRole(account_id=account.id, role_code="passenger"))
     profile.updated_at = now

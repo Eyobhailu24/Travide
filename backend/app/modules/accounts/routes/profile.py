@@ -70,7 +70,8 @@ class PasswordReset(PasswordRequest):
 
 
 class PasswordChange(BaseModel):
-    current_password: Password
+    # Existing credentials can predate the current new-password length policy.
+    current_password: str = Field(min_length=1, max_length=256)
     password: Password
 
 

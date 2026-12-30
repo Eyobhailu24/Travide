@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -15,11 +16,13 @@ const Context = createContext<{
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
   const [guest, setGuest] = useState<Locale>("en");
+  const changed = useRef(false);
+  const pendingWrite = useRef(Promise.resolve());
   useEffect(() => {
     let live = true;
     void SecureStore.getItemAsync("travide.locale")
       .then((value) => {
-        if (live) setGuest(resolveLocale(value));
+        if (live && !changed.current) setGuest(resolveLocale(value));
       })
       .catch(() => undefined);
     return () => {
@@ -27,10 +30,11 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     };
   }, []);
   function setGuestLocale(value: Locale) {
+    changed.current = true;
     setGuest(value);
-    void SecureStore.setItemAsync("travide.locale", value).catch(
-      () => undefined,
-    );
+    pendingWrite.current = pendingWrite.current
+      .then(() => SecureStore.setItemAsync("travide.locale", value))
+      .catch(() => undefined);
   }
   return (
     <Context.Provider

@@ -687,5 +687,7 @@
   "Image storage is temporarily unavailable. Please try again.": "Kuusaan suuraa yeroo ammaa hin jiru. Irra deebi’ii yaali.",
   "The image could not be saved in the database. Ask the administrator to check migrations and database access.": "Suuraa kuusdeetaa keessatti olkaa’uun hin danda’amne. Bulchaan migration fi hayyama kuusdeetaa akka ilaalu gaafadhu.",
   "The image server returned an invalid response. Please try again.": "Sarvarri suuraa deebii sirrii hin taane kenne. Irra deebi’ii yaali.",
-  "Image upload failed. The backend returned an internal error.": "Suuraa fe’uun hin milkoofne. Sarvarri duubaa dogoggora keessaa deebiseera."
+  "Image upload failed. The backend returned an internal error.": "Suuraa fe’uun hin milkoofne. Sarvarri duubaa dogoggora keessaa deebiseera.",
+  "Travide returned an invalid response. Please try again.": "Travide deebii sirrii hin taane kenne. Irra deebiʼii yaali.",
+  "Complete contact verification before linking this sign-in method.": "Mala seensaa kana walqabsiisuu dura imeelii fi bilbila kee mirkaneessi."
 }

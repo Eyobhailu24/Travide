@@ -1,5 +1,5 @@
 import { useStrings } from "../../../i18n/strings";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { register, type SocialProvider } from "../../../api/account";
 import { request } from "../../../api/client";
@@ -27,8 +27,11 @@ export function useAccountEntry(locale: "en" | "am" | "om") {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const pending = useRef(false);
 
   async function action(run: () => Promise<void>) {
+    if (pending.current) return;
+    pending.current = true;
     setBusy(true);
     setError("");
     setMessage("");
@@ -39,6 +42,7 @@ export function useAccountEntry(locale: "en" | "am" | "om") {
         failure instanceof Error ? failure.message : "Something went wrong.",
       );
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   }
