@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import {
-  useArchiveRoute,
+  useDeleteRoute,
   usePublishedBaseline,
   useReview,
   useRevision,
@@ -33,18 +33,18 @@ const number = new Intl.NumberFormat("en-ET", { maximumFractionDigits: 2 });
 
 export function SubmissionReview({
   id,
-  canArchive,
+  canDelete,
 }: {
   id: string;
-  canArchive: boolean;
+  canDelete: boolean;
 }) {
   const { t: tr, locale: uiLocale } = useStrings();
 
   const query = useRevision(id);
   const review = useReview(id);
   const router = useRouter();
-  const archive = useArchiveRoute();
-  const [confirmArchive, setConfirmArchive] = useState(false);
+  const remove = useDeleteRoute();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [note, setNote] = useState("");
   const item = query.data;
   const baseline = usePublishedBaseline(id, Boolean(item));
@@ -218,32 +218,41 @@ export function SubmissionReview({
                   : tr("Changes requested.")}
             </p>
           )}
-          {archive.error && (
+          {remove.error && (
             <Alert variant="destructive">
-              <AlertDescription>{archive.error.message}</AlertDescription>
+              <AlertDescription>{remove.error.message}</AlertDescription>
             </Alert>
           )}
-          {item.status === "approved" && canArchive && (
+          {canDelete && (
             <>
               <Button
                 type="button"
                 variant="outline"
-                disabled={archive.isPending}
-                onClick={() => setConfirmArchive(true)}
+                disabled={remove.isPending}
+                onClick={() => setConfirmDelete(true)}
               >
-                {tr("Archive route")}
+                {tr("Delete route")}
               </Button>
               <ConfirmAction
-                open={confirmArchive}
-                onOpenChange={setConfirmArchive}
-                title={tr("Archive this route?")}
-                description={`${item.terminal_name} → ${item.destination_name} will be removed from journey searches. Passengers will be notified.`}
-                pending={archive.isPending}
-                error={archive.error?.message}
+                open={confirmDelete}
+                onOpenChange={setConfirmDelete}
+                title={tr("Delete this route?")}
+                description={tr(
+                  "This deletion is permanent. Linked records will block deletion.",
+                )}
+                pending={remove.isPending}
+                error={remove.error?.message}
                 onConfirm={() =>
-                  archive.mutate(item.route_id, {
-                    onSuccess: () => router.replace("/admin/submissions"),
-                  })
+                  remove.mutate(
+                    {
+                      routeId: item.route_id,
+                      revisionId: item.id,
+                      version: item.version,
+                    },
+                    {
+                      onSuccess: () => router.replace("/admin/submissions"),
+                    },
+                  )
                 }
               />
             </>

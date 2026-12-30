@@ -1,3 +1,4 @@
+from app.modules.admin_operations.creation import RequestKey
 from typing import Annotated, Literal
 
 from app.api.dependencies import Actor, Db, require_permission
@@ -48,8 +49,10 @@ def detail(plan_id: str, db: Db, _actor: BillingAdmin):
 
 
 @router.post("/admin/plans", status_code=201)
-def create(body: PlanInput, db: Db, actor: BillingAdmin):
-    return plan_view(plans.create_plan(db, actor, body))
+def create(
+    body: PlanInput, db: Db, actor: BillingAdmin, request_key: RequestKey = None
+):
+    return plan_view(plans.create_plan(db, actor, body, request_key))
 
 
 @router.patch("/admin/plans/{plan_id}")
@@ -68,8 +71,8 @@ def transition(
     return plan_view(plans.transition_plan(db, actor, plan_id, body.version, action))
 
 
-@router.delete("/admin/plans/{plan_id}")
-def archive(
+@router.delete("/admin/plans/{plan_id}", status_code=204)
+def remove(
     plan_id: str, version: Annotated[int, Query(ge=1)], db: Db, actor: BillingAdmin
 ):
-    return plan_view(plans.transition_plan(db, actor, plan_id, version, "archive"))
+    plans.delete_plan(db, actor, plan_id, version)

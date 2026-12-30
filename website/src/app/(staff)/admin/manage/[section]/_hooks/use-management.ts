@@ -6,7 +6,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { request } from "@/api/client";
+import { useRouter } from "next/navigation";
+import { ApiError, request } from "@/api/client";
 import type { TablePage, Page } from "@/api/contracts";
 import { useRefreshSiteContent } from "@/app/_components/site-provider";
 
@@ -15,6 +16,7 @@ export type Operation = {
   path: string;
   method: string;
   body?: Record<string, unknown>;
+  requestKey?: string;
 };
 
 export function useManagement(
@@ -24,6 +26,7 @@ export function useManagement(
   enabled = true,
 ) {
   const client = useQueryClient();
+  const router = useRouter();
   const refreshSiteContent = useRefreshSiteContent();
   const params = new URLSearchParams();
   if (cursor) params.set("cursor", cursor);
@@ -47,18 +50,29 @@ export function useManagement(
     mutationFn: (operation: Operation) =>
       request<Row | void>(`/api/staff${operation.path}`, {
         method: operation.method,
+        headers: operation.requestKey
+          ? { "Idempotency-Key": operation.requestKey }
+          : undefined,
         body: operation.body ? JSON.stringify(operation.body) : undefined,
       }),
-    onSuccess: (_, { path }) => {
-      void client.invalidateQueries({ queryKey: ["management"] });
-      void client.invalidateQueries({ queryKey: ["dashboard"] });
-      void client.invalidateQueries({ queryKey: ["submissions"] });
+    onError: () => {
+      void client.invalidateQueries({ queryKey: ["management", "tables"] });
+    },
+    onSuccess: async (_, { path }) => {
+      const keys = ["management", "dashboard"];
+      if (/route|terminal/.test(path))
+        keys.push("submissions", "boarding-locations");
+      if (/transfer|boarding/.test(path))
+        keys.push("transfer-links", "boarding-locations");
+      await Promise.all(
+        keys.map((key) => client.invalidateQueries({ queryKey: [key] })),
+      );
       if (
         path.startsWith("/admin/appearance") ||
         path.startsWith("/admin/sponsor-ads")
-      ) {
+      )
         refreshSiteContent();
-      }
+      if (/^\/admin\/(users|roles)/.test(path)) router.refresh();
     },
   });
   return { query, mutate };
@@ -77,15 +91,34 @@ export function useSponsorUpload() {
     mutationFn: async (file: File) => {
       if (file.size > 3_000_000)
         throw new Error("Select an image no larger than 3 MB.");
-      const response = await fetch("/api/staff/admin/sponsor-photos", {
-        method: "POST",
-        headers: { "Content-Type": file.type },
-        body: file,
-      });
-      const body = await response.json();
-      if (!response.ok)
-        throw new Error(body.detail ?? "Couldn't upload the sponsor image.");
-      return body as { id: string };
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
+        throw new Error("Use a JPEG, PNG, or WebP photo.");
+      try {
+        const asset = await request<{ id: string }>(
+          "/api/staff/admin/sponsor-photos",
+          {
+            method: "POST",
+            headers: { "Content-Type": file.type },
+            body: file,
+          },
+        );
+        if (!asset || typeof asset.id !== "string")
+          throw new Error(
+            "The image server returned an invalid response. Please try again.",
+          );
+        return asset;
+      } catch (error) {
+        if (
+          error instanceof SyntaxError ||
+          (error instanceof ApiError &&
+            error.status >= 500 &&
+            error.message === "Try again in a moment.")
+        )
+          throw new Error(
+            "Image upload failed. The backend returned an internal error.",
+          );
+        throw error;
+      }
     },
   });
 }

@@ -4,5 +4,9 @@ import { NotificationManager } from "./_components/notification-manager";
 export default async function Page() {
   const account = await staffAccount();
   if (!account?.permissions.includes("notifications.manage")) notFound();
-  return <NotificationManager />;
+  return (
+    <NotificationManager
+      canDelete={account.permissions.includes("records.delete")}
+    />
+  );
 }

@@ -676,5 +676,16 @@
   "Chapa rejected the plan amount or currency. Ask the administrator to review the plan.": "Chapa gatii yookaan maallaqa karooraa hin fudhanne. Bulchaan karoora akka ilaalu gaafadhu.",
   "Check your existing payment before starting another checkout.": "Kaffaltii biraa jalqabuu dura kaffaltii kee jiru ilaali.",
   "This account uses a placeholder email. Update and verify your email in Personal details before paying.": "Herregni kun imeelii fakkeenyaa fayyadama. Kaffaluu dura Odeeffannoo dhuunfaa keessatti imeelii kee haaromsii mirkaneessi.",
-  "Chapa needs public HTTPS payment URLs. Ask the administrator to check payment setup.": "Chapa teessoo kaffaltii HTTPS uummataa barbaada. Bulchaan qindaa’ina kaffaltii akka ilaalu gaafadhu."
+  "Chapa needs public HTTPS payment URLs. Ask the administrator to check payment setup.": "Chapa teessoo kaffaltii HTTPS uummataa barbaada. Bulchaan qindaa’ina kaffaltii akka ilaalu gaafadhu.",
+  "R2 image storage credentials are missing or incomplete. Ask the administrator to check storage setup.": "Odeeffannoon hayyamaa kuusaa suuraa R2 hin guutamne. Bulchaan qindaa’ina akka ilaalu gaafadhu.",
+  "R2 image storage settings are invalid. Check the account identifier and bucket name; do not include a folder path.": "Qindaa’inni kuusaa suuraa R2 sirrii miti. Eenyummaa herregaa fi maqaa bucket ilaali; karaa galmee hin dabalin.",
+  "The configured R2 bucket was not found. Ask the administrator to check the bucket name and account.": "Bucket R2 qindaa’e hin argamne. Bulchaan maqaa bucket fi herrega akka ilaalu gaafadhu.",
+  "R2 authentication failed. Ask the administrator to check the S3 access key, secret key, and account identifier.": "Mirkaneessi R2 hin milkoofne. Bulchaan furtuu hayyamaa S3, furtuu iccitii fi eenyummaa herregaa akka ilaalu gaafadhu.",
+  "R2 denied image access. Ask the administrator to check object permissions for this bucket.": "R2 hayyama suuraa dideera. Bulchaan hayyama object bucket kanaa akka ilaalu gaafadhu.",
+  "R2 rejected the image storage request. Ask the administrator to check storage compatibility and configuration.": "R2 gaaffii kuusaa suuraa hin fudhanne. Bulchaan walsimannaa fi qindaa’ina kuusaa akka ilaalu gaafadhu.",
+  "Image storage could not be reached or written. Ask the administrator to check storage access.": "Kuusaa suuraa bira ga’uun yookaan barreessuun hin danda’amne. Bulchaan hayyama kuusaa akka ilaalu gaafadhu.",
+  "Image storage is temporarily unavailable. Please try again.": "Kuusaan suuraa yeroo ammaa hin jiru. Irra deebi’ii yaali.",
+  "The image could not be saved in the database. Ask the administrator to check migrations and database access.": "Suuraa kuusdeetaa keessatti olkaa’uun hin danda’amne. Bulchaan migration fi hayyama kuusdeetaa akka ilaalu gaafadhu.",
+  "The image server returned an invalid response. Please try again.": "Sarvarri suuraa deebii sirrii hin taane kenne. Irra deebi’ii yaali.",
+  "Image upload failed. The backend returned an internal error.": "Suuraa fe’uun hin milkoofne. Sarvarri duubaa dogoggora keessaa deebiseera."
 }

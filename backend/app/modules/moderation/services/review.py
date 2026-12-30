@@ -5,7 +5,7 @@ from app.modules.audit.service import record_event
 from app.modules.boarding_locations.services.project_revision import (
     project_approved_points,
 )
-from app.modules.notifications.services.events import enqueue_event, route_approved
+from app.modules.notifications.services.events import route_approved
 from app.modules.transit_routes.models import RouteRevision, TransitRoute
 from app.modules.transit_routes.repository import get_revision, get_route
 from app.modules.transit_routes.services.revisions import change_revision
@@ -62,29 +62,3 @@ def request_changes(
     db.commit()
     db.refresh(revision)
     return revision
-
-
-def archive_route(db: Session, actor: Actor, route_id: str) -> None:
-    route = get_route(db, route_id)
-    at = utc_now()
-    result = db.execute(
-        update(TransitRoute)
-        .where(TransitRoute.id == route_id, TransitRoute.archived_at.is_(None))
-        .values(archived_at=at, updated_at=at)
-    )
-    if result.rowcount != 1:
-        raise Problem(404, "route_not_found", "Route not found.")
-    if route.published_revision_id:
-        enqueue_event(
-            db,
-            key=f"route.archived:{route_id}",
-            title="Route unavailable",
-            title_om="Daandiin hin argamu",
-            body_om="Daandiin maxxanfame tokko haqameera. Imala dura filannoowwan ammaa ilaali.",
-            title_am="መስመሩ አይገኝም",
-            body="A published route has been withdrawn. Check current alternatives before travelling.",
-            body_am="የታተመ መስመር ተሰርዟል። ከመጓዝዎ በፊት ሌሎች መስመሮችን ይመልከቱ።",
-            target_id=route_id,
-        )
-    record_event(db, actor.account.id, "route.archived", route_id)
-    db.commit()

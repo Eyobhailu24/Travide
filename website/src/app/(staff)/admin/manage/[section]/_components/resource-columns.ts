@@ -70,7 +70,7 @@ export const statuses: Record<string, string[]> = {
   users: ["active", "suspended"],
   reports: ["open", "recheck", "resolved"],
   terminals: ["pending", "approved", "changes_requested"],
-  sponsors: ["draft", "published", "archived"],
-  appearance: ["draft", "published", "archived"],
+  sponsors: ["draft", "published"],
+  appearance: ["draft", "published"],
   billing: ["active", "pending", "expired"],
 };

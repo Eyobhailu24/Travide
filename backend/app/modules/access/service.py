@@ -11,7 +11,7 @@ ROLE_PERMISSIONS = {
         "routes.read",
         "routes.submit",
         "routes.review",
-        "routes.archive",
+        "records.delete",
         "staff.enter",
         "access.manage",
         "reviews.manage",

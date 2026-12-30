@@ -34,4 +34,4 @@ class CheckoutInput(BaseModel):
     idempotency_key: UUID
 
 
-PlanStatus = Literal["draft", "published", "archived"]
+PlanStatus = Literal["draft", "published"]

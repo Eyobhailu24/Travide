@@ -11,7 +11,7 @@ export default async function ReviewPage({
   if (!account?.permissions.includes("routes.review")) notFound();
   return (
     <SubmissionReview
-      canArchive={account.permissions.includes("routes.archive")}
+      canDelete={account.permissions.includes("records.delete")}
       id={(await params).id}
     />
   );

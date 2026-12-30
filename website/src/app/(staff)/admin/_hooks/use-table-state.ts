@@ -5,7 +5,10 @@ export function useTableState(defaultSort: string, defaultStatus = "") {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const page = Math.max(1, Math.floor(Number(params.get("page"))) || 1);
+  const requestedPage = Number(params.get("page"));
+  const page = Number.isFinite(requestedPage)
+    ? Math.min(100000, Math.max(1, Math.floor(requestedPage) || 1))
+    : 1;
   const pageSize = [10, 25, 50, 100].includes(Number(params.get("page_size")))
     ? Number(params.get("page_size"))
     : 25;

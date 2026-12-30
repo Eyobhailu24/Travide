@@ -1,4 +1,5 @@
 "use client";
+import { createRequestKey } from "@/api/request-key";
 import { useStrings } from "@/i18n/locale-provider";
 
 import { SelectField, SelectOption } from "./ui/select";
@@ -21,6 +22,7 @@ export function AnnouncementEditor({
 }) {
   const { t: tr, locale: uiLocale } = useStrings();
 
+  const [requestKey] = useState(() => createRequestKey());
   const [title, setTitle] = useState(row?.title ?? "");
   const [titleAm, setTitleAm] = useState(row?.title_am ?? "");
   const [titleOm, setTitleOm] = useState(row?.title_om ?? "");
@@ -39,7 +41,9 @@ export function AnnouncementEditor({
           {
             path: row ? `/${row.id}` : "",
             method: row ? "PATCH" : "POST",
+            requestKey: row ? undefined : requestKey,
             body: {
+              version: row?.version,
               title,
               title_am: titleAm,
               title_om: titleOm,

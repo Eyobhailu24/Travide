@@ -4,6 +4,7 @@ import { useStrings } from "@/i18n/locale-provider";
 import { useTableSearch } from "../../_hooks/use-table-search";
 import { useEffect, useState } from "react";
 import { Plus, MoreHorizontal, ArrowUpDown, Search, Bell } from "lucide-react";
+import { useValidTablePage } from "../../_hooks/use-valid-table-page";
 import { useTableState } from "../../_hooks/use-table-state";
 import { SortHeading } from "../../_components/sort-heading";
 import { TablePagination } from "../../_components/table-pagination";
@@ -29,7 +30,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { SelectField, SelectOption } from "./ui/select";
 import { AnnouncementEditor } from "./announcement-editor";
-export function NotificationManager() {
+export function NotificationManager({ canDelete }: { canDelete: boolean }) {
   const { t: tr, locale: uiLocale } = useStrings();
 
   const { state, change, sort } = useTableState("-created_at");
@@ -37,10 +38,16 @@ export function NotificationManager() {
   useEffect(() => setSearch(state.q), [state.q]);
   useTableSearch(search, state.q, change);
   const query = useNotifications(state);
+  useValidTablePage(
+    state.page,
+    query.isPlaceholderData ? undefined : query.data?.page,
+    change,
+  );
   const write = useNotificationWrite();
   const [editor, setEditor] = useState<{ row?: Announcement }>();
   const [preview, setPreview] = useState<Announcement>();
   const [publishing, setPublishing] = useState<Announcement>();
+  const [deleting, setDeleting] = useState<Announcement>();
   const [cancelling, setCancelling] = useState<Announcement>();
   const [date, setDate] = useState("");
   const [confirm, setConfirm] = useState(false);
@@ -251,6 +258,20 @@ export function NotificationManager() {
                             {tr("Cancel announcement")}
                           </DropdownMenuItem>
                         )}
+                      {canDelete &&
+                        !row.automatic &&
+                        row.status !== "published" && (
+                          <DropdownMenuItem
+                            className="text-destructive"
+                            disabled={write.isPending}
+                            onSelect={() => {
+                              write.reset();
+                              setDeleting(row);
+                            }}
+                          >
+                            {tr("Delete")}
+                          </DropdownMenuItem>
+                        )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </td>
@@ -396,6 +417,7 @@ export function NotificationManager() {
               {
                 path: `/${publishing.id}/publish`,
                 body: {
+                  version: publishing.version,
                   scheduled_at: date ? new Date(date).toISOString() : null,
                 },
               },
@@ -420,8 +442,33 @@ export function NotificationManager() {
         onConfirm={() => {
           if (cancelling)
             write.mutate(
-              { path: `/${cancelling.id}`, method: "DELETE" },
+              {
+                path: `/${cancelling.id}/cancel?version=${cancelling.version}`,
+                method: "POST",
+              },
               { onSuccess: () => setCancelling(undefined) },
+            );
+        }}
+      />
+      <ConfirmAction
+        open={Boolean(deleting)}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(undefined);
+        }}
+        title={tr("Delete announcement?")}
+        description={tr(
+          "This deletion is permanent. Delivered messages are protected.",
+        )}
+        pending={write.isPending}
+        error={write.error?.message}
+        onConfirm={() => {
+          if (deleting)
+            write.mutate(
+              {
+                path: `/${deleting.id}?version=${deleting.version}`,
+                method: "DELETE",
+              },
+              { onSuccess: () => setDeleting(undefined) },
             );
         }}
       />

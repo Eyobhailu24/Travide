@@ -22,7 +22,7 @@ export default async function ManagementPage({
     <Management
       key={section}
       section={section as Section}
-      canArchive={account.permissions.includes("routes.archive")}
+      canDelete={account.permissions.includes("records.delete")}
     />
   );
 }

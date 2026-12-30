@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 class AnnouncementInput(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    version: int | None = Field(default=None, ge=1)
     title: str = Field(min_length=2, max_length=120)
     title_am: str = Field(min_length=2, max_length=120)
     title_om: str | None = Field(default=None, min_length=2, max_length=120)
@@ -25,6 +26,7 @@ class AnnouncementInput(BaseModel):
 
 class PublishInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    version: int | None = Field(default=None, ge=1)
     scheduled_at: datetime | None = None
 
     @field_validator("scheduled_at")

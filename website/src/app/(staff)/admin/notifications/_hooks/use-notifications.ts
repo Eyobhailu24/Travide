@@ -8,6 +8,7 @@ import {
 import { request } from "@/api/client";
 export type Announcement = {
   id: string;
+  version: number;
   title: string;
   title_am: string;
   title_om: string | null;
@@ -65,16 +66,24 @@ export function useNotificationWrite() {
       path = "",
       method = "POST",
       body,
+      requestKey,
     }: {
       path?: string;
       method?: string;
       body?: unknown;
+      requestKey?: string;
     }) =>
       request(`/api/staff/admin/notifications${path}`, {
         method,
+        headers: requestKey ? { "Idempotency-Key": requestKey } : undefined,
         body: body ? JSON.stringify(body) : undefined,
       }),
-    onSuccess: () =>
-      void client.invalidateQueries({ queryKey: ["admin-notifications"] }),
+    onSuccess: async () => {
+      await Promise.all(
+        ["admin-notifications", "dashboard"].map((key) =>
+          client.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
+    },
   });
 }

@@ -11,7 +11,6 @@ from app.modules.audit.models import AuditEvent
 from app.modules.boarding_locations.models import BoardingLocation
 from app.modules.boarding_locations.repository import (
     filter_location_names,
-    published_locations,
 )
 from app.modules.boarding_locations.services.transfers import transfer_view
 from app.modules.boarding_locations.terminal_models import (
@@ -25,6 +24,7 @@ from app.modules.reviews.models import Report
 from app.modules.subscriptions.models import Subscription
 from app.modules.transit_routes.models import RouteRevision, TransitRoute
 from sqlalchemy import func, or_, select
+from sqlalchemy.orm import aliased
 
 
 @dataclass(frozen=True)
@@ -134,8 +134,8 @@ STATUS_VALUES = {
     "reports": {"open", "recheck", "resolved"},
     "terminals": {"pending", "approved", "changes_requested"},
     "submissions": {"draft", "pending", "approved", "changes_requested", "discarded"},
-    "sponsors": {"draft", "published", "archived"},
-    "appearance": {"draft", "published", "archived"},
+    "sponsors": {"draft", "published"},
+    "appearance": {"draft", "published"},
     "billing": {"pending", "active", "expired", "refunded", "failed", "cancelled"},
 }
 
@@ -144,25 +144,41 @@ def statement_for(resource, spec, query):
     model = spec.model
     statement = select(model)
     if resource == "directory":
-        statement = published_locations()
+        statement = select(BoardingLocation)
     if resource == "submissions":
         statement = statement.join(
             TransitRoute, TransitRoute.id == RouteRevision.route_id
-        ).where(TransitRoute.archived_at.is_(None))
+        )
         if query.status == "approved":
             statement = statement.where(
                 TransitRoute.published_revision_id == RouteRevision.id
             )
     if resource == "terminals":
-        statement = statement.join(TerminalListing).where(
-            TerminalListing.archived_at.is_(None)
-        )
+        statement = statement.join(TerminalListing)
         if query.status == "approved":
             statement = statement.where(
                 TerminalRevision.id == latest_approved_terminal()
             )
-    if resource == "transfers":
-        statement = statement.where(TransferLink.archived_at.is_(None))
+    if resource == "submissions" and not query.status:
+        latest = aliased(RouteRevision)
+        statement = statement.where(
+            RouteRevision.id
+            == select(latest.id)
+            .where(latest.route_id == TransitRoute.id)
+            .order_by(latest.created_at.desc(), latest.id.desc())
+            .limit(1)
+            .scalar_subquery()
+        )
+    if resource == "terminals" and not query.status:
+        latest = aliased(TerminalRevision)
+        statement = statement.where(
+            TerminalRevision.id
+            == select(latest.id)
+            .where(latest.terminal_id == TerminalListing.id)
+            .order_by(latest.created_at.desc(), latest.id.desc())
+            .limit(1)
+            .scalar_subquery()
+        )
     if query.q:
         if resource == "billing":
             statement = statement.join(
@@ -259,10 +275,19 @@ def row_view(db, resource, row):
             "payment_reference": row.external_id if row.provider == "chapa" else None,
         }
 
+    if resource == "appearance":
+        from app.modules.content.repository import active
+
+        current = db.scalar(active(AppearancePreset).limit(1))
+        return {
+            column.key: serialize_value(getattr(row, column.key))
+            for column in row.__table__.columns
+        } | {"is_active": bool(current and current.id == row.id)}
     if resource == "users":
         profile = db.get(AccountProfile, row.id)
         return {
             "id": row.id,
+            "version": row.version,
             "display_name": row.display_name,
             "email": row.email,
             "active": row.active,
@@ -280,6 +305,7 @@ def row_view(db, resource, row):
     if resource == "roles":
         return {
             "code": row.code,
+            "version": row.version,
             "label": row.label,
             "built_in": row.code in ROLE_PERMISSIONS,
             "permissions": list(

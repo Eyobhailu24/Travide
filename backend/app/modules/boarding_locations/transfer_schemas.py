@@ -22,6 +22,7 @@ class TransferUpdate(TransferDetails):
 
 
 class TransferView(TransferDetails):
+    available: bool = True
     id: UUID
     from_location: LocationView
     to_location: LocationView

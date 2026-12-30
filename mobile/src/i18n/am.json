@@ -381,5 +381,16 @@
   "Chapa rejected the plan amount or currency. Ask the administrator to review the plan.": "Chapa የእቅዱን ዋጋ ወይም ምንዛሬ አልተቀበለም። አስተዳዳሪው እቅዱን እንዲያረጋግጥ ይጠይቁ።",
   "Check your existing payment before starting another checkout.": "ሌላ ክፍያ ከመጀመርዎ በፊት ነባሩን ክፍያ ያረጋግጡ።",
   "This account uses a placeholder email. Update and verify your email in Personal details before paying.": "ይህ መለያ የሙከራ ኢሜይል ይጠቀማል። ከመክፈልዎ በፊት በግል ዝርዝሮች ውስጥ ኢሜይልዎን ያድሱና ያረጋግጡ።",
-  "Chapa needs public HTTPS payment URLs. Ask the administrator to check payment setup.": "Chapa ይፋዊ HTTPS የክፍያ አድራሻዎች ይፈልጋል። አስተዳዳሪው ቅንብሮቹን እንዲያረጋግጥ ይጠይቁ።"
+  "Chapa needs public HTTPS payment URLs. Ask the administrator to check payment setup.": "Chapa ይፋዊ HTTPS የክፍያ አድራሻዎች ይፈልጋል። አስተዳዳሪው ቅንብሮቹን እንዲያረጋግጥ ይጠይቁ።",
+  "R2 image storage credentials are missing or incomplete. Ask the administrator to check storage setup.": "የR2 ምስል ማከማቻ መረጃዎች ይጎድላሉ። አስተዳዳሪው ቅንብሮቹን እንዲያረጋግጥ ይጠይቁ።",
+  "R2 image storage settings are invalid. Check the account identifier and bucket name; do not include a folder path.": "የR2 ማከማቻ ቅንብሮች ትክክል አይደሉም። የመለያ መለያና የማከማቻ ስም ያረጋግጡ፤ የአቃፊ መንገድ አያካትቱ።",
+  "The configured R2 bucket was not found. Ask the administrator to check the bucket name and account.": "የተዋቀረው የR2 ማከማቻ አልተገኘም። አስተዳዳሪው ስሙንና መለያውን እንዲያረጋግጥ ይጠይቁ።",
+  "R2 authentication failed. Ask the administrator to check the S3 access key, secret key, and account identifier.": "የR2 ማረጋገጫ አልተሳካም። አስተዳዳሪው የS3 ቁልፎችንና መለያውን እንዲያረጋግጥ ይጠይቁ።",
+  "R2 denied image access. Ask the administrator to check object permissions for this bucket.": "R2 የምስል ፍቃድ ከልክሏል። አስተዳዳሪው የማከማቻውን ፍቃዶች እንዲያረጋግጥ ይጠይቁ።",
+  "R2 rejected the image storage request. Ask the administrator to check storage compatibility and configuration.": "R2 የምስል ማከማቻ ጥያቄውን አልተቀበለም። አስተዳዳሪው ተኳኋኝነቱንና ቅንብሮቹን እንዲያረጋግጥ ይጠይቁ።",
+  "Image storage could not be reached or written. Ask the administrator to check storage access.": "የምስል ማከማቻውን ማግኘት ወይም መጻፍ አልተቻለም። አስተዳዳሪው ፍቃዱን እንዲያረጋግጥ ይጠይቁ።",
+  "Image storage is temporarily unavailable. Please try again.": "የምስል ማከማቻ ለጊዜው አይገኝም። እንደገና ይሞክሩ።",
+  "The image could not be saved in the database. Ask the administrator to check migrations and database access.": "ምስሉን በውሂብ ጎታ ማስቀመጥ አልተቻለም። አስተዳዳሪው ማይግሬሽኖችንና የውሂብ ጎታ ፍቃድ እንዲያረጋግጥ ይጠይቁ።",
+  "The image server returned an invalid response. Please try again.": "የምስል አገልጋዩ ትክክል ያልሆነ ምላሽ መልሷል። እንደገና ይሞክሩ።",
+  "Image upload failed. The backend returned an internal error.": "ምስል መስቀል አልተሳካም። የጀርባ አገልጋዩ ውስጣዊ ስህተት መልሷል።"
 }

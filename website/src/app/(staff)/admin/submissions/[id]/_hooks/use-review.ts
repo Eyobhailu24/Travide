@@ -62,11 +62,28 @@ export function useReview(id: string) {
   });
 }
 
-export function useArchiveRoute() {
+export function useDeleteRoute() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (routeId: string) =>
-      request<void>(`/api/staff/admin/routes/${routeId}`, { method: "DELETE" }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["submissions"] }),
+    mutationFn: ({
+      routeId,
+      revisionId,
+      version,
+    }: {
+      routeId: string;
+      revisionId: string;
+      version: number;
+    }) =>
+      request<void>(
+        `/api/staff/admin/routes/${routeId}?revision_id=${revisionId}&version=${version}`,
+        { method: "DELETE" },
+      ),
+    onSuccess: async () => {
+      await Promise.all(
+        ["submissions", "management", "dashboard"].map((key) =>
+          client.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
+    },
   });
 }

@@ -57,19 +57,19 @@ Streaming lets the backend process matrix results as they arrive. It does not ch
 
 ## 5. API contracts and resource coverage
 
-Use `/api/v1` and generated OpenAPI documentation. Implement **list, detail, create, update, and delete or archive** for managed resources wherever the lifecycle allows. Decide the full resource contract before building its admin page. Use `POST` for creation, `PATCH` for partial edits, and `DELETE` only where deletion semantics are safe and clear. Use explicit actions for transitions, transactions, and integrations.
+Use `/api/v1` and generated OpenAPI documentation. Implement **list, detail, create, update, and guarded permanent delete** for managed resources wherever the lifecycle allows. Decide the full resource contract before building its admin page. Use `POST` for creation, `PATCH` for partial edits, and `DELETE` only where deletion semantics are safe and clear. Use explicit actions for transitions, transactions, and integrations.
 
 | Resource | Operations and lifecycle |
 | --- | --- |
 | Users and profiles | Staff list and detail. Users update their own allowed fields. Staff can administer status, and users can request account deletion. Signup, contact verification, password reset, suspension, and reactivation are actions. |
 | Roles, templates, assignments | Manage custom roles and templates with CRUD. List the permission catalog. Grant and revoke assignments. Built-in roles stay protected. |
-| Operators, terminals, stops, aliases, and transit routes | Permission-scoped list and detail. Create drafts, edit revisions, and archive when retired. Passenger reads expose published data. Referenced transport records retain history. |
+| Operators, terminals, stops, aliases, and transit routes | Permission-scoped list and detail. Create drafts, edit revisions, and permanently delete unused records with their intrinsic revision data. Passenger reads expose published data. Block deletion of referenced transport records and explain the dependencies. |
 | Route directions, boarding points, fares, and service windows | Manage as scoped resources or revision data. Support create, read, edit, and remove within the draft lifecycle. Publish them together with their route revision. |
 | Revisions and moderation | List and read revision history. Create and update drafts and discard eligible drafts. Submit, approve, request changes, reject, and withdraw through explicit actions. Published revisions remain traceable. |
 | Reviews and reports | List and read. Passengers post, edit, or withdraw their own reviews. Authorized staff resolve reports or moderate visibility. |
 | Media | Initiate upload, read metadata where authorized, publish an approved asset, and remove unreferenced media. Use short-lived access for private previews. |
-| Sponsor ads and appearance | CRUD for drafts and settings. Schedule, publish, unpublish, or restore a prior configuration through explicit actions. |
-| Plans and billing | Admin list, read, create, edit, and retire plan configuration. Expose the real storefront offer. Start checkout, restore, and reconcile provider events through explicit actions. Payment history and provider events are append-only. |
+| Sponsor ads and appearance | Create, read, edit in place, publish, schedule, and permanently delete unused records. Activate saved appearance presets explicitly or reset to default appearance; do not clone presets. |
+| Plans and billing | Admin list, read, create, edit, and permanently delete unused plan configuration. Disable Chapa checkout on plans retained for payment history. Expose the real storefront offer. Start checkout, restore, and reconcile provider events through explicit actions. Payment history and provider events are append-only. |
 | Audit events and journey search | Audit log is read-only. Journey search is a rate-limited, entitlement-checked query such as `POST /api/v1/journeys/search`, with ranked and bounded results. Authentication callbacks and payment webhooks are command endpoints. |
 
 ### List and query conventions
@@ -83,7 +83,7 @@ Use `/api/v1` and generated OpenAPI documentation. Implement **list, detail, cre
 
 - Use typed inputs and outputs, a consistent JSON problem format, and stable error codes such as `subscription_required` and `revision_conflict`. Return field validation details and a request ID where applicable. Use appropriate HTTP status codes and give the client a predictable way to handle access, conflicts, throttling, and temporary dependencies.
 - Use resource versions or conditional requests for edits that can conflict. Return a conflict response instead of overwriting another reviewer's work. Make publication, role changes, and entitlement updates transactional.
-- Make retried consequential writes idempotent, including upload completion and payment events. Verify provider webhook signatures, correlate provider events, and guard against repeat or out-of-order updates. Preserve history when archiving and enforce ownership and permissions on every endpoint.
+- Make retried consequential writes idempotent, including upload completion and payment events. Verify provider webhook signatures, correlate provider events, and guard against repeat or out-of-order updates. Preserve audit and financial history, block deletion of referenced records, and enforce ownership and permissions on every endpoint.
 - Restrict CORS, separate credentials by environment and client type, and keep secrets in deployment configuration. Log request IDs, timing, and dependency failures. Keep precise passenger location, passwords, verification codes, and session or payment tokens out of logs. Track search failures, provider latency, and route matrix usage.
 
 ## 6. Website and mobile implementation
@@ -126,7 +126,7 @@ Travide/
 │           ├── access/
 │           ├── terminals/
 │           ├── transit_routes/
-│           │   ├── routes/{list_routes.py,get_route.py,create_route.py,update_route.py,archive_route.py}
+│           │   ├── routes/{list_routes.py,get_route.py,create_route.py,update_route.py,delete_route.py}
 │           │   ├── services/{create_revision.py,validate_boarding_points.py}
 │           │   ├── repositories/
 │           │   ├── schemas/
@@ -242,7 +242,7 @@ In `mobile/`, copy `.env.example` to `.env`, set `EXPO_PUBLIC_API_URL` to the ba
 ### Milestone 2 — Complete accounts, permissions, and coverage operations
 
 - Replace development-only onboarding with email, phone, and password signup, email and phone verification, sign-in recovery, profile editing, contact reverification, password reset or change, and account deletion. Add Google, Facebook, and Telegram sign-in with both contact methods verified, plus an equivalent iOS sign-in option where required. Finish account linking, session revocation, and strong staff sign-in. Keep a single account identity across web and mobile.
-- Add paginated admin screens and APIs for users, permission assignments, custom roles and templates, standalone terminals and boarding locations, and audit events. Complete route review with a before-and-after map, private photo previews, rejection or correction, and withdrawal. Keep the last approved version visible and preserve history when a listing is archived. Use existing CRUD and status-action conventions, stable sorting, and typed filters.
+- Add paginated admin screens and APIs for users, permission assignments, custom roles and templates, standalone terminals and boarding locations, and audit events. Complete route review with a before-and-after map, private photo previews, rejection or correction, and withdrawal. Keep the last approved version visible while an edit is under review. Guard permanent deletion using reference checks and preserve audit history. Use existing CRUD and status-action conventions, stable sorting, and typed filters.
 - Add the subcity coverage dashboard with approved routes and stops, draft and review backlogs, unverified areas, and records needing a recheck. Onboard guiders and reviewers and start citywide field collection alongside the remaining app work. The admin sets the coverage checklist and signs off on it before release.
 
 **Done when** an admin can invite or authorize a guider, assign reviewer permissions to a custom role, follow the full route approval workflow, and see what still needs field verification in every launch area. New passengers can complete account verification without development credentials.
@@ -279,7 +279,7 @@ In `mobile/`, copy `.env.example` to `.env`, set `EXPO_PUBLIC_API_URL` to the ba
 ### What is available locally
 
 - The app landing page is at `/`. The admin entry is at `/admin/sign-in`, with coverage, terminals, users, roles, templates, reports, sponsors, appearance, billing, and audit under `/admin/manage`.
-- Guiders can capture a route or submit a standalone terminal. Published records are available to eligible passengers after approval. Use the terminal submission tab to review or archive a standalone terminal and the boarding directory to manage aliases.
+- Guiders can capture a route or submit a standalone terminal. Published records are available to eligible passengers after approval. Use the terminal submission tab to review or safely delete an unused standalone terminal and the boarding directory to manage aliases.
 - Signup, trial eligibility, payment verification, and access gating are handled by the backend. Local verification uses the development delivery file. Real checkout and store restoration require configured payment accounts and products.
 - Use `alembic upgrade head` to apply the migrations through `0009`. The website has a standalone Next.js Docker build and the mobile app has EAS development, preview, and production profiles. A JavaScript bundle check does not build or sign a native app.
 
@@ -368,7 +368,7 @@ A geometric white lowercase `t` with a blue location dot on charcoal replaces th
 
 ### Confirmed behavior
 
-- Admin creates **pricing plans only**. Do not add manual grants, extensions, or editable payment/access records. The initial default is 100 ETB per month; existing configured prices survive migration. A plan begins as a draft, can be published, made the default, edited with a version check, and archived. Choose another published default before archiving the current default. Archive preserves history.
+- Admin creates **pricing plans only**. Do not add manual grants, extensions, or editable payment/access records. The initial default is 100 ETB per month; existing configured prices survive migration. A plan begins as a draft, can be published, made the default, edited with a version check, and permanently deleted only when unused. Choose another published default before deleting the current default. Plans referenced by subscriptions or payments remain; disable Chapa checkout to stop new purchases. The base monthly plan remains for native storefront configuration.
 - Trial access lasts seven days from signup. A verified payment during a trial starts paid access immediately; remaining trial days are not added. Chapa purchases give one calendar month of access and do not create recurring debits. Already-active passengers cannot start a new checkout. Previously pending payments that verify later remain creditable.
 - A fresh unpaid passenger sign-in opens a subscription prompt after contact verification. It appears once for that sign-in, not on every render, navigation, or session refresh. Trial passengers can dismiss it and continue. Paid and staff accounts skip it. Dismissing an expired-access prompt does not bypass the server paywall. Home shows an unpaid passenger card with the published default price and trial time remaining.
 - Snow and illustrated falling leaves occupy the fixed background viewport on Home, Routes, and My Pass. Keep opaque cards and controls above the effect; particles do not intercept taps, alter layout, or cover controls. Respect Reduce Motion, pause on loss of focus or app backgrounding, and clean up listeners and animation loops. Use native-driver transforms/opacity with bounded counts (maximum 12 snowflakes or 12 leaves), no per-frame React updates, and bundled transparent leaf illustrations.
@@ -376,8 +376,8 @@ A geometric white lowercase `t` with a blue location dot on charcoal replaces th
 ### Backend and admin
 
 - Apply migration `0009_pricing_plans_and_checkout.py` before starting this version. It adds localized plan names, draft/published/archived state, default/Chapa flags, optimistic versions, and checkout recovery fields. Existing monthly prices, store configuration, payment amounts, and access dates are preserved. A partial unique index protects the single default; account/request-key uniqueness supports idempotent checkout creation.
-- Pricing APIs under `/api/v1/billing`: public `GET /plan` and paginated `GET /plans`; staff `GET/POST /admin/plans`, `GET/PATCH /admin/plans/{id}`, `POST /admin/plans/{id}/publish`, `POST /admin/plans/{id}/default`, and `DELETE /admin/plans/{id}?version=…` for archive. Staff writes require both `staff.enter` and `billing.manage`; enforce allowlisted sorting, search, pagination, versions, validation, and audit events.
-- `/admin/billing` has route-owned shadcn controls and React Query hooks for plan creation/editing, publishing, default selection, archive confirmation, search, sorting, pagination, and loading/error/empty states. A second tab shows read-only subscription/payment history with account, provider, status, price, reference, and verification/end dates. Checkout URLs, request keys, and native purchase tokens are excluded from admin table responses. The older `/admin/manage/billing` entry redirects here.
+- Pricing APIs under `/api/v1/billing`: public `GET /plan` and paginated `GET /plans`; staff `GET/POST /admin/plans`, `GET/PATCH /admin/plans/{id}`, `POST /admin/plans/{id}/publish`, `POST /admin/plans/{id}/default`, and `DELETE /admin/plans/{id}?version=…` for guarded permanent deletion. Staff writes require both `staff.enter` and `billing.manage`; enforce allowlisted sorting, search, pagination, versions, validation, and audit events.
+- `/admin/billing` has route-owned shadcn controls and React Query hooks for plan creation/editing, publishing, default selection, permanent-delete confirmation, search, sorting, pagination, and loading/error/empty states. A second tab shows read-only subscription/payment history with account, provider, status, price, reference, and verification/end dates. Checkout URLs, request keys, and native purchase tokens are excluded from admin table responses. The older `/admin/manage/billing` entry redirects here.
 - The legacy `monthly` record retains store product/offer IDs and approved localized store price labels. Its optional app-store fields remain editable in its plan form. `/billing/plan` returns the chosen default Chapa offer together with the existing store configuration. Store purchase and restore verification remain in place; Apple billing is independent of the removed Apple sign-in provider.
 
 ### Chapa flow and recovery
@@ -402,3 +402,43 @@ Snow uses the same density and fall-duration range as leaves, with independently
 Chapa initialization includes the account display name and converts recognized Ethiopian international mobile numbers to local format. Reserved placeholder email domains fail with an actionable message before any provider request; update and verify the passenger contact details to test checkout. Error responses distinguish authentication, merchant authorization, known invalid fields, and generic rejection without echoing provider payloads or customer values. Ambiguous reference errors retain a recoverable pending checkout.
 
 During local development, omit nonpublic callback/return links from the provider payload; localhost on an iPhone refers to the phone, and private PC addresses cannot receive remote callbacks. Close the hosted checkout browser to return to My Pass and verify server-side. Production requires public HTTPS API and website origins. Hosted return links and provider callbacks remain available whenever valid public origins are configured. Live provider acceptance remains a staging check; no real payment, credential inspection, or cloud change is part of local code inspection.
+
+
+### Sponsor image upload diagnostics
+
+Sponsor images go through the website staff proxy and authenticated backend upload endpoint. The browser sends binary JPEG/PNG/WebP data with the actual image content type; retain the 3 MB and minimum-dimension checks. The backend normalizes to JPEG and stores `<photo-id>.jpg` at the configured bucket root, not the manually created `images/` prefix. `R2_BUCKET` is a bucket name, without a folder path. Private bucket access remains appropriate because the backend serves previews and published sponsor images.
+
+Storage failures return safe structured problem responses for missing credentials, invalid configuration, missing buckets, rejected access/authentication, unsupported requests, unavailable storage, or missing photos. Do not echo SDK payloads, endpoints, access keys, or signatures. Database record failures roll back and attempt object cleanup without masking the original failure. The sponsor form uses the existing HTTP client and React Query mutation; explicit image content types survive transport, and non-JSON server failures no longer cause a JSON parsing error. Bound SDK retries/timeouts and give the website upload proxy a 30-second budget. Apply configuration changes by restarting the backend; settings and the S3 client are cached. Real R2 upload success still requires a configured environment and a live retry.
+
+
+## 14. Admin CRUD and permanent deletion
+
+### Deletion contract
+
+- Admin UI uses **Delete** with confirmation. Eligible records are physically removed and return HTTP 204. Repeating a successful delete is harmless. Canceling an announcement remains a distinct command; published and automatic announcements retain delivery history.
+- Require the resource's staff permission plus `records.delete` on the server. Migration `0010_admin_crud.py` grants it to the built-in admin only. Custom roles need an explicit grant; the retired `routes.archive` permission and assignments are removed.
+- Foreign-key dependencies and dynamic review/report targets block deletion with HTTP 409 and linked-record counts. Intrinsic children, such as a route's revision points or an unused account's sessions/preferences, are deleted transactionally with their parent. Preserve financial, delivery, audit, and authored business history. Built-in roles, self-management, the last active administrator, the current default plan, and native storefront configuration retain their safeguards.
+- Delete supports unused users, custom roles/templates, boarding locations and aliases, terminal listings, routes and their revisions, walking links, sponsor ads, appearance presets, reports, unused plans, and unpublished manual announcements. Audit, payments, and subscriptions remain read-only. Existing passenger and guider draft/discard workflows retain their separate lifecycle rules.
+- Route and terminal deletion requires the latest revision ID and version. Other versioned writes/deletes reject stale records; clients reload the record rather than overwrite another administrator's work. SQLAlchemy version checks and database constraints provide a final conflict guard.
+
+### Appearance presets and duplicate prevention
+
+- Editing or publishing changes the same preset row. Remove the old restore-as-copy action. Activating an existing preset is explicit; merely editing an older published preset does not make it active. Active selection uses `published_at`, schedule windows, and an ID tie-breaker.
+- An active preset cannot be deleted. Activate another preset or choose **Use default appearance** first. Reset turns current and scheduled published presets into saved drafts, preserving them without creating copies or allowing a future scheduled preset to unexpectedly reactivate.
+- Previously archived appearance presets and sponsors become drafts during migration. Archived plans become drafts with Chapa disabled. No existing row is automatically purged.
+- `python -m app.commands.appearance_duplicates` reports copies identified by old restore audit provenance. Same-name presets alone are not evidence of duplication. The command is read-only by default. Optional repeated `--delete-id` values plus `--actor-email` remove only explicitly selected, unused, inactive report candidates through the same permission/version guards. Admin UI Delete can also remove confirmed unused copies. Existing connected data has not been inspected or cleaned during this local implementation.
+
+### Create, edit, and list reliability
+
+- Admin create forms send a stable UUID `Idempotency-Key`. An actor-scoped receipt and canonical payload fingerprint return the original created record on retry, reject changed payloads using the same key, and prevent a retry from resurrecting a deleted record. HTTP LAN development has a UUID fallback using `crypto.getRandomValues` when `randomUUID` is unavailable.
+- Route-owned React Query mutations await affected cache invalidations before closing successful forms. Conflicts keep input available and expose reload actions. Disable duplicate submissions and uploads while a write is pending.
+- Admin table endpoints use bounded `page`/`page_size`, counts, allowlisted sorting/filters, and unique tie-breakers. URL state reflects server-clamped pages after deletion, including deletion of the last row on a page. Placeholder results do not change the current page. The existing cursor-based APIs retain their cursor contract.
+- All-status route/terminal tables show one latest revision per parent instead of duplicate entries; moderation status filters retain their review behavior. Legacy retired transport records remain visible to staff for review and safe deletion while passenger reads continue to exclude them.
+- Backend constraint and optimistic-version errors return safe structured problems. Do not expose SQL, customer values, or provider payloads. New admin actions and common CRUD conflict messages are translated in the website catalogs.
+
+### Rollout and verification
+
+1. From `backend/`, apply `.\.venv\Scripts\alembic.exe upgrade head`. Migration `0010` adds content/managed-resource versions, publication timestamps, create receipts, and delete permissions. Apply it before running this code. No migration was run against the connected database during this increment.
+2. Restart backend and website, then refresh/sign in to the staff portal. Grant `records.delete` explicitly to any custom staff role that needs it. Check appearance presets and delete only confirmed unused copies.
+3. Focused offline checks passed: 17 admin CRUD/migration checks, 18 billing checks, 7 social-auth checks, 4 media-storage checks, and 7 website protocol checks. Website TypeScript also passed. Checks use synthetic settings, isolated in-memory databases, and stubbed transports; they prohibit dotenv access and external providers.
+4. Live PostgreSQL concurrency, real browser/device walkthroughs, R2 access, and payment/email provider acceptance remain environment checks. No credentials, dotenv files, external services, or cloud settings were accessed for this work; no dependencies were installed.

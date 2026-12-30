@@ -5,8 +5,15 @@ from app.core.database import utc_now
 from app.core.problems import Problem
 from app.modules.audit.service import record_event
 from app.modules.notifications.models import NotificationEvent
-from app.modules.notifications.repository import find_event
-from sqlalchemy import update
+from app.modules.admin_operations.creation import replay_creation, remember_creation
+from app.modules.admin_operations.deletion import (
+    locked_record,
+    check_version,
+    require_delete,
+    block_references,
+    reference_counts,
+    commit_deletion,
+)
 
 
 def enqueue_event(
@@ -60,40 +67,44 @@ def route_approved(db, revision):
     )
 
 
-def create_announcement(db, actor, body):
+def create_announcement(db, actor, body, request_key=None):
+    replay = replay_creation(
+        db, actor, "announcement", request_key, body, NotificationEvent
+    )
+    if replay is not None:
+        return replay
     row = NotificationEvent(
         id=str(uuid4()),
         dedupe_key=f"announcement:{uuid4()}",
         category="announcements",
         target_kind="announcement",
         author_id=actor.account.id,
-        **body.model_dump(mode="json"),
+        **body.model_dump(mode="json", exclude={"version"}),
     )
     db.add(row)
+    remember_creation(db, actor, "announcement", request_key, body, row.id)
     record_event(db, actor.account.id, "notification.created", row.id)
     db.commit()
     return row
 
 
-def change_announcement(db, actor, event_id, eligible, action, **values):
-    result = db.execute(
-        update(NotificationEvent)
-        .where(
-            NotificationEvent.id == str(event_id),
-            NotificationEvent.automatic.is_(False),
-            NotificationEvent.status.in_(eligible),
-        )
-        .values(updated_at=utc_now(), **values)
-    )
-    if result.rowcount != 1:
+def change_announcement(db, actor, event_id, eligible, action, version=None, **values):
+    row = locked_record(db, NotificationEvent, event_id)
+    if row is None:
+        raise Problem(404, "notification_not_found", "Notification not found.")
+    if row.automatic or row.status not in eligible:
         raise Problem(
             409,
             "notification_locked",
             "This announcement changed or is no longer editable. Refresh and try again.",
         )
+    check_version(row, version)
+    for key, value in values.items():
+        setattr(row, key, value)
+    row.updated_at = utc_now()
     record_event(db, actor.account.id, action, str(event_id))
     db.commit()
-    return find_event(db, event_id)
+    return row
 
 
 def edit_announcement(db, actor, event_id, body):
@@ -103,29 +114,48 @@ def edit_announcement(db, actor, event_id, body):
         event_id,
         ("draft",),
         "notification.updated",
-        **body.model_dump(mode="json"),
+        version=body.version,
+        **body.model_dump(mode="json", exclude={"version"}),
     )
 
 
-def publish_announcement(db, actor, event_id, scheduled_at):
+def publish_announcement(db, actor, event_id, scheduled_at, version=None):
     return change_announcement(
         db,
         actor,
         event_id,
         ("draft",),
         "notification.scheduled",
+        version=version,
         status="scheduled",
         scheduled_at=scheduled_at or utc_now(),
         email_requested=settings().notification_email_enabled,
     )
 
 
-def cancel_announcement(db, actor, event_id):
+def cancel_announcement(db, actor, event_id, version=None):
     change_announcement(
         db,
         actor,
         event_id,
         ("draft", "scheduled"),
         "notification.cancelled",
+        version=version,
         status="cancelled",
     )
+
+
+def delete_announcement(db, actor, event_id, version=None):
+    require_delete(actor)
+    row = locked_record(db, NotificationEvent, event_id)
+    if row is None:
+        return
+    check_version(row, version)
+    if row.automatic or row.status == "published":
+        raise Problem(
+            409,
+            "notification_history_required",
+            "Published and automatic notifications retain their delivery history and cannot be deleted.",
+        )
+    block_references(reference_counts(db, row))
+    commit_deletion(db, actor, row, "notification.deleted")

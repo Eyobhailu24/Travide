@@ -1,4 +1,5 @@
-from typing import Literal
+from app.modules.admin_operations.resources import delete_terminal
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from app.api.dependencies import Db
@@ -17,14 +18,14 @@ from app.modules.boarding_locations.terminal_repository import latest_approved_t
 from app.modules.media.models import TerminalPhoto
 from app.modules.notifications.services.events import enqueue_event
 from app.modules.transit_routes.routes.dependencies import (
-    Archiver,
+    Deleter,
     PageCursor,
     PageLimit,
     Reviewer,
     Submitter,
 )
 from app.modules.transit_routes.schemas import ReviewInput, VersionInput
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from pydantic import ConfigDict, Field
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -286,21 +287,11 @@ def return_terminal(revision_id: UUID, body: ReviewInput, db: Db, actor: Reviewe
 
 
 @router.delete("/admin/terminals/{terminal_id}", status_code=204)
-def archive_terminal(terminal_id: UUID, db: Db, actor: Archiver):
-    row = terminal_record(db, terminal_id)
-    row.archived_at = utc_now()
-    if row.location_id:
-        enqueue_event(
-            db,
-            key=f"terminal.archived:{row.id}",
-            title="Terminal unavailable",
-            title_om="Buufanni hin argamu",
-            body_om="Buufanni tokko tajaajila keessaa baafameera. Imala dura iddoo yaabbannoo mirkaneessi.",
-            title_am="ተርሚናሉ አይገኝም",
-            body="A terminal has been withdrawn. Check boarding locations before travelling.",
-            body_am="ተርሚናል ተሰርዟል። ከመጓዝዎ በፊት መሳፈሪያዎችን ያረጋግጡ።",
-            target_kind="terminal",
-            target_id=row.location_id,
-        )
-    record_event(db, actor.account.id, "terminal.archived", row.id)
-    db.commit()
+def remove_terminal(
+    terminal_id: UUID,
+    db: Db,
+    actor: Deleter,
+    revision_id: UUID | None = None,
+    version: Annotated[int | None, Query(ge=1)] = None,
+):
+    delete_terminal(db, actor, str(terminal_id), revision_id, version)

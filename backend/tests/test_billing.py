@@ -123,7 +123,8 @@ class BillingTests(unittest.TestCase):
         self.db.commit()
         self.buyer = SimpleNamespace(account=buyer, permissions={"routes.read"})
         self.admin = SimpleNamespace(
-            account=admin, permissions={"staff.enter", "billing.manage"}
+            account=admin,
+            permissions={"staff.enter", "billing.manage", "records.delete"},
         )
         self.real_initialize = chapa.initialize
         self.initialize = patch.object(
@@ -163,7 +164,7 @@ class BillingTests(unittest.TestCase):
         ):
             return checkouts.verify_chapa(self.db, reference, self.buyer.account.id)
 
-    def test_create_publish_default_archive_and_optimistic_edit(self):
+    def test_create_publish_default_delete_and_optimistic_edit(self):
         row = plans.create_plan(
             self.db, self.admin, PlanInput(name="City pass", default_minor=12000)
         )
@@ -177,10 +178,12 @@ class BillingTests(unittest.TestCase):
         self.assertEqual(plan_for(self.db).id, row.id)
         self.assertFalse(self.plan.is_default)
         with self.assertRaises(Problem):
-            plans.transition_plan(self.db, self.admin, row.id, row.version, "archive")
-        plans.transition_plan(
-            self.db, self.admin, self.plan.id, self.plan.version, "archive"
+            plans.delete_plan(self.db, self.admin, row.id, row.version)
+        unused = plans.create_plan(
+            self.db, self.admin, PlanInput(name="Unused plan", default_minor=10000)
         )
+        plans.delete_plan(self.db, self.admin, unused.id, unused.version)
+        self.assertIsNone(self.db.get(Plan, unused.id))
         old_version = row.version
         plans.edit_plan(
             self.db,
@@ -397,7 +400,7 @@ class BillingTests(unittest.TestCase):
                             f"/billing/admin/plans/{plan['id']}?version={plan['version']}"
                         )
                     ).status_code,
-                    200,
+                    204,
                 )
                 self.assertEqual(
                     (await client.get("/billing/plans")).json()["total"], 1
@@ -548,7 +551,7 @@ class MigrationTests(unittest.TestCase):
                     db.execute(
                         text("SELECT version_num FROM alembic_version")
                     ).scalar(),
-                    "0009",
+                    "0010",
                 )
         engine.dispose()
 

@@ -32,7 +32,11 @@ def plan_view(plan):
 
 def get_plan(db, plan_id, *, lock=False):
     query = select(Plan).where(Plan.id == plan_id)
-    row = db.scalar(query.with_for_update() if lock else query)
+    row = db.scalar(
+        query.with_for_update().execution_options(populate_existing=True)
+        if lock
+        else query
+    )
     if row is None:
         raise Problem(404, "plan_not_found", "Pricing plan not found.")
     return row

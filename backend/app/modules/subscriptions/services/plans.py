@@ -1,3 +1,11 @@
+from app.modules.admin_operations.creation import replay_creation, remember_creation
+from app.modules.admin_operations.deletion import (
+    locked_record,
+    check_version,
+    reference_counts,
+    commit_deletion,
+    require_delete,
+)
 from uuid import uuid4
 
 from app.core.database import utc_now
@@ -19,11 +27,15 @@ def validate_offer(values):
         )
 
 
-def create_plan(db, actor, body):
+def create_plan(db, actor, body, request_key=None):
+    replay = replay_creation(db, actor, "plan", request_key, body, Plan)
+    if replay is not None:
+        return replay
     values = body.model_dump()
     validate_offer(values)
     row = Plan(id="p_" + uuid4().hex[:18], **values)
     db.add(row)
+    remember_creation(db, actor, "plan", request_key, body, row.id)
     record_event(db, actor.account.id, "billing.plan_created", row.id)
     db.commit()
     return row
@@ -31,11 +43,11 @@ def create_plan(db, actor, body):
 
 def edit_plan(db, actor, plan_id, body):
     row = get_plan(db, plan_id, lock=True)
-    if row.version != body.version or row.status == "archived":
+    if row.version != body.version:
         raise Problem(
             409,
             "plan_changed",
-            "This plan changed or was archived. Refresh and try again.",
+            "This plan changed. Refresh and try again.",
         )
     values = body.model_dump(exclude={"version"})
     validate_offer(values)
@@ -50,7 +62,14 @@ def edit_plan(db, actor, plan_id, body):
 
 def transition_plan(db, actor, plan_id, version, action):
     # Lock the catalog in the same order for concurrent default switches.
-    list(db.scalars(select(Plan).order_by(Plan.id).with_for_update()))
+    list(
+        db.scalars(
+            select(Plan)
+            .order_by(Plan.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    )
     row = get_plan(db, plan_id)
     if row.version != version:
         raise Problem(409, "plan_changed", "This plan changed. Refresh and try again.")
@@ -65,14 +84,6 @@ def transition_plan(db, actor, plan_id, version, action):
             old.updated_at = utc_now()
         db.flush()
         row.is_default = True
-    elif action == "archive" and row.status != "archived":
-        if row.is_default:
-            raise Problem(
-                409,
-                "default_plan_required",
-                "Choose another default plan before archiving this one.",
-            )
-        row.status = "archived"
     else:
         raise Problem(
             409,
@@ -84,3 +95,30 @@ def transition_plan(db, actor, plan_id, version, action):
     record_event(db, actor.account.id, "billing.plan_" + action, row.id)
     db.commit()
     return row
+
+
+def delete_plan(db, actor, plan_id, version):
+    require_delete(actor)
+    row = locked_record(db, Plan, plan_id)
+    if row is None:
+        return
+    check_version(row, version)
+    if row.is_default:
+        raise Problem(
+            409,
+            "default_plan_required",
+            "Choose another default plan before deleting this one.",
+        )
+    if row.id == "monthly":
+        raise Problem(
+            409,
+            "store_plan_required",
+            "The base plan is required for app-store configuration. You can edit it or disable Chapa checkout.",
+        )
+    if reference_counts(db, row):
+        raise Problem(
+            409,
+            "plan_in_use",
+            "This plan has payment history and cannot be deleted. Disable Chapa checkout to stop new purchases.",
+        )
+    commit_deletion(db, actor, row, "billing.plan_deleted")

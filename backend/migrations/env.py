@@ -3,6 +3,7 @@ from alembic import context
 from app.core.database import Base, engine, url
 from app.modules.access import models as access_models
 from app.modules.access import admin_models
+from app.modules.admin_operations import models as operation_models
 from app.modules.accounts import models as account_models
 from app.modules.accounts import profile_models
 from app.modules.audit import models as audit_models

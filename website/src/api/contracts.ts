@@ -60,6 +60,7 @@ export type BoardingLocation = {
 };
 
 export type TransferLink = {
+  available?: boolean;
   id: string;
   from_location: BoardingLocation;
   to_location: BoardingLocation;

@@ -1,10 +1,12 @@
 "use client";
+import { createRequestKey } from "@/api/request-key";
 import { useStrings } from "@/i18n/locale-provider";
 
 import { useState } from "react";
 import {
   useManagement,
   useResourceTable,
+  useManagementResource,
   type Row,
 } from "../_hooks/use-management";
 import { sections, type Section } from "./sections";
@@ -21,10 +23,10 @@ export function ResourceDetails({
   selected,
   onClose,
   onSelect,
-  canArchive,
+  canDelete,
 }: {
   section: Section;
-  canArchive: boolean;
+  canDelete: boolean;
   selected: Row;
   onClose: () => void;
   onSelect: (row: Row) => void;
@@ -33,6 +35,8 @@ export function ResourceDetails({
 
   const item = sections[section];
   const [aux, setAux] = useState("");
+  const [requestKey, setRequestKey] = useState(() => createRequestKey());
+  const current = useManagementResource(`${item.path}/${id(selected)}`, false);
   const [pendingAction, setPendingAction] = useState<{
     path: string;
     method: string;
@@ -54,17 +58,39 @@ export function ResourceDetails({
   function select() {
     onClose();
   }
-  function perform(operation: { path: string; method: string; body?: Row }) {
+  function perform(operation: {
+    path: string;
+    method: string;
+    body?: Row;
+    requestKey?: string;
+  }) {
     mutate.mutate(operation, {
       onSuccess: (result) => {
         setPendingAction(undefined);
+        if (section === "directory") {
+          setAux("");
+          setRequestKey(createRequestKey());
+        }
         if (section === "users" && result) onSelect(result);
         else if (section !== "directory") onClose();
       },
     });
   }
   function action(path: string, method: string, body?: Row) {
-    const operation = { path, method, body };
+    if (writePending) return;
+    mutate.reset();
+    if (section === "users" && path.includes("/roles/"))
+      path += `?version=${selected.version}`;
+    const operation = {
+      path,
+      method,
+      body:
+        body && ["users", "reports"].includes(section)
+          ? { ...body, version: selected.version }
+          : body,
+      requestKey:
+        method === "POST" && path.endsWith("/aliases") ? requestKey : undefined,
+    };
     if (method === "DELETE" || body?.active === false)
       setPendingAction(operation);
     else perform(operation);
@@ -149,7 +175,10 @@ export function ResourceDetails({
               aria-label={tr("Resolution note")}
               placeholder={tr("Resolution note")}
               value={aux}
-              onChange={(event) => setAux(event.target.value)}
+              onChange={(event) => {
+                setAux(event.target.value);
+                setRequestKey(createRequestKey());
+              }}
             />
             <div className="flex gap-2">
               {(selected.target_kind === "review"
@@ -182,10 +211,13 @@ export function ResourceDetails({
             <Input
               aria-label={tr("Location alias")}
               value={aux}
-              onChange={(event) => setAux(event.target.value)}
+              onChange={(event) => {
+                setAux(event.target.value);
+                setRequestKey(createRequestKey());
+              }}
             />
             <Button
-              disabled={aux.trim().length < 2}
+              disabled={aux.trim().length < 2 || writePending}
               onClick={() =>
                 action(`${item.path}/${id(selected)}/aliases`, "POST", {
                   name: aux,
@@ -202,12 +234,12 @@ export function ResourceDetails({
                 <span>{String(alias.name)}</span>
                 <Button
                   variant="ghost"
-                  disabled={aux.trim().length < 2}
+                  disabled={aux.trim().length < 2 || writePending}
                   onClick={() =>
                     action(
                       `${item.path}/${id(selected)}/aliases/${id(alias)}`,
                       "PATCH",
-                      { name: aux },
+                      { name: aux, version: alias.version },
                     )
                   }
                 >
@@ -215,14 +247,15 @@ export function ResourceDetails({
                 </Button>
                 <Button
                   variant="ghost"
+                  disabled={!canDelete || writePending}
                   onClick={() =>
                     action(
-                      `${item.path}/${id(selected)}/aliases/${id(alias)}`,
+                      `${item.path}/${id(selected)}/aliases/${id(alias)}?version=${alias.version}`,
                       "DELETE",
                     )
                   }
                 >
-                  {tr("Remove")}
+                  {tr("Delete")}
                 </Button>
               </div>
             ))}
@@ -257,7 +290,10 @@ export function ResourceDetails({
                   aria-label={tr("Terminal review note")}
                   placeholder={tr("Review note")}
                   value={aux}
-                  onChange={(event) => setAux(event.target.value)}
+                  onChange={(event) => {
+                    setAux(event.target.value);
+                    setRequestKey(createRequestKey());
+                  }}
                 />
                 <div className="flex gap-2">
                   <Button
@@ -294,23 +330,43 @@ export function ResourceDetails({
                 </div>
               </>
             )}
-            {selected.status === "approved" && canArchive && (
+            {canDelete && (
               <Button
                 variant="destructive"
                 onClick={() =>
-                  action(`/admin/terminals/${selected.terminal_id}`, "DELETE")
+                  action(
+                    `/admin/terminals/${selected.terminal_id}?revision_id=${selected.id}&version=${selected.version}`,
+                    "DELETE",
+                  )
                 }
               >
-                {tr("Archive terminal")}
+                {tr("Delete terminal")}
               </Button>
             )}
           </CardContent>
         </Card>
       )}
 
+      {["users", "reports", "directory"].includes(section) && (
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={writePending || current.isFetching}
+          onClick={() =>
+            void current.refetch().then((result) => {
+              if (result.data) {
+                onSelect(result.data);
+                mutate.reset();
+              }
+            })
+          }
+        >
+          {tr("Reload record")}
+        </Button>
+      )}
       {mutate.error && (
         <p role="alert" className="mt-4 text-sm text-destructive">
-          {mutate.error.message}
+          {tr(mutate.error.message)}
         </p>
       )}
       <ConfirmAction
@@ -319,7 +375,13 @@ export function ResourceDetails({
           if (!open) setPendingAction(undefined);
         }}
         title={tr("Confirm this change?")}
-        description={`This changes ${label(selected)}. Associated history will be preserved.`}
+        description={
+          pendingAction?.method === "DELETE"
+            ? tr(
+                "This deletion is permanent. Linked records will block deletion.",
+              )
+            : tr("Confirm the selected change.")
+        }
         pending={writePending}
         error={mutate.error?.message}
         onConfirm={() => {

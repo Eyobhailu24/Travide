@@ -1,4 +1,5 @@
 "use client";
+import { createRequestKey } from "@/api/request-key";
 import { useStrings } from "@/i18n/locale-provider";
 
 import { ApiError } from "@/api/client";
@@ -74,6 +75,14 @@ export function ResourceEditor({
   const { t: tr, locale: uiLocale } = useStrings();
 
   const item = sections[section];
+  const [requestKey] = useState(() => createRequestKey());
+  const current = useManagementResource(
+    `${item.path}/${selected ? id(selected) : ""}`,
+    Boolean(
+      selected &&
+      ["roles", "templates", "sponsors", "appearance"].includes(section),
+    ),
+  );
   const [values, setValues] = useState<Record<string, string>>(
     formValues(section, selected),
   );
@@ -97,11 +106,16 @@ export function ResourceEditor({
     if (section === "billing" && plan.data)
       setValues(formValues(section, plan.data));
   }, [section, plan.data]);
+  useEffect(() => {
+    if (current.data) setValues(formValues(section, current.data));
+  }, [current.data, section]);
   function select() {
     onClose();
   }
   function save() {
-    const body: Row = {};
+    const body: Row = selected
+      ? { version: current.data?.version ?? selected.version }
+      : {};
     for (const field of formFields ?? []) {
       if (selected && field.key === "code") continue;
       const value = values[field.key]?.trim();
@@ -129,6 +143,7 @@ export function ResourceEditor({
               : item.path,
         method: selected || section === "billing" ? "PATCH" : "POST",
         body,
+        requestKey: selected ? undefined : requestKey,
       },
       { onSuccess: onClose },
     );
@@ -163,6 +178,7 @@ export function ResourceEditor({
                   <>
                     <Input
                       type="file"
+                      disabled={writePending}
                       accept="image/jpeg,image/png,image/webp"
                       onChange={(event) => {
                         const file = event.target.files?.[0];
@@ -179,6 +195,20 @@ export function ResourceEditor({
                     {values.photo_id && (
                       <span className="text-muted-foreground">
                         {tr("Image attached")}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={writePending}
+                          onClick={() =>
+                            setValues((previous) => ({
+                              ...previous,
+                              photo_id: "",
+                            }))
+                          }
+                        >
+                          {tr("Remove image")}
+                        </Button>
                       </span>
                     )}
                   </>
@@ -281,7 +311,21 @@ export function ResourceEditor({
             />
           )}
           <div className="col-span-full flex gap-2">
-            <Button disabled={writePending}>
+            {selected && (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={writePending || current.isFetching}
+                onClick={() =>
+                  void current.refetch().then(() => mutate.reset())
+                }
+              >
+                {tr("Reload latest")}
+              </Button>
+            )}
+            <Button
+              disabled={writePending || Boolean(selected && current.isPending)}
+            >
               {selected || section === "billing"
                 ? tr("Save changes")
                 : tr("Create")}
@@ -304,9 +348,14 @@ export function ResourceEditor({
         </form>
       )}
 
-      {(mutate.error || upload.error) && (
+      {(mutate.error || upload.error || current.error) && (
         <p role="alert" className="mt-4 text-sm text-destructive">
-          {mutate.error?.message || upload.error?.message}
+          {tr(
+            mutate.error?.message ||
+              upload.error?.message ||
+              current.error?.message ||
+              "",
+          )}
         </p>
       )}
     </div>

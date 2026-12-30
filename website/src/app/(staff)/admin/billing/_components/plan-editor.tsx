@@ -1,4 +1,5 @@
 "use client";
+import { createRequestKey } from "@/api/request-key";
 import { useEffect, useState } from "react";
 import { useStrings } from "@/i18n/locale-provider";
 import { usePlan, usePlanWrite, type Plan } from "../_hooks/use-billing";
@@ -13,6 +14,7 @@ export function PlanEditor({
   onSaved: () => void;
 }) {
   const { t } = useStrings();
+  const [requestKey] = useState(() => createRequestKey());
   const detail = usePlan(row?.id);
   const write = usePlanWrite();
   const [name, setName] = useState(row?.name ?? "");
@@ -59,6 +61,7 @@ export function PlanEditor({
           {
             path: row ? `/${row.id}` : "",
             method: row ? "PATCH" : "POST",
+            requestKey: row ? undefined : requestKey,
             body: {
               name,
               name_am: am.trim() || null,

@@ -29,6 +29,7 @@ def event_view(row):
         key: time_value(getattr(row, key))
         for key in (
             "id",
+            "version",
             "title",
             "title_am",
             "title_om",

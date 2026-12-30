@@ -1,4 +1,5 @@
 "use client";
+import { useValidTablePage } from "../../../_hooks/use-valid-table-page";
 import { useStrings } from "@/i18n/locale-provider";
 
 import { useTableSearch } from "../../../_hooks/use-table-search";
@@ -7,6 +8,7 @@ import { Plus, Search, SlidersHorizontal } from "lucide-react";
 import {
   useManagement,
   useResourceTable,
+  useManagementResource,
   type Row,
 } from "../_hooks/use-management";
 import { sections, fields, type Section } from "./sections";
@@ -33,10 +35,10 @@ import { ResourceDetails } from "./resource-details";
 import { defaultSort, statuses } from "./resource-columns";
 export function Management({
   section,
-  canArchive,
+  canDelete,
 }: {
   section: Section;
-  canArchive: boolean;
+  canDelete: boolean;
 }) {
   const { t: tr, locale: uiLocale } = useStrings();
 
@@ -56,18 +58,33 @@ export function Management({
     row: Row;
     path: string;
     method: string;
+    body?: Row;
+    title?: string;
+    description?: string;
   }>();
   const [note, setNote] = useState("");
   const table = useResourceTable(section, state, section !== "coverage");
   const legacy = useManagement(item.path, null, "", section === "coverage");
   const query = section === "coverage" ? legacy.query : table;
   const mutate = legacy.mutate;
+  const current = useManagementResource(
+    "/admin/appearance/current",
+    section === "appearance",
+  );
+  useValidTablePage(
+    state.page,
+    table.isPlaceholderData ? undefined : table.data?.page,
+    change,
+  );
   function act(path: string, method: string, body?: Row) {
-    mutate.mutate({ path, method, body });
+    if (!mutate.isPending) mutate.mutate({ path, method, body });
   }
   function actions(row: Row): RowAction[] {
     const result: RowAction[] = [];
     const recordId = resourceId(row);
+    const manage = ["directory", "users", "reports", "terminals"].includes(
+      section,
+    );
     if (["billing", "audit"].includes(section) || row.built_in === true)
       result.push({
         label: "View details",
@@ -86,50 +103,60 @@ export function Management({
       ].includes(section)
     )
       result.push({
-        label: ["directory", "users", "reports", "terminals"].includes(section)
-          ? "View & manage"
-          : "Edit",
-        disabled:
-          row.built_in === true ||
-          (["sponsors", "appearance"].includes(section) &&
-            row.status !== "draft"),
-        run: () =>
-          setDialog({
-            kind: ["directory", "users", "reports", "terminals"].includes(
-              section,
-            )
-              ? "manage"
-              : "edit",
-            row,
-          }),
+        label: manage ? "View & manage" : "Edit",
+        disabled: row.built_in === true || mutate.isPending,
+        run: () => setDialog({ kind: manage ? "manage" : "edit", row }),
       });
     if (["sponsors", "appearance"].includes(section) && row.status === "draft")
       result.push({
         label: "Publish",
-        run: () => act(`${item.path}/${recordId}/publish`, "POST"),
-      });
-    if (section === "appearance" && row.status !== "draft")
-      result.push({
-        label: "Restore as draft",
-        run: () => act(`${item.path}/${recordId}/restore`, "POST"),
+        disabled: mutate.isPending,
+        run: () =>
+          act(`${item.path}/${recordId}/publish`, "POST", {
+            version: row.version,
+          }),
       });
     if (
-      ["roles", "templates", "sponsors", "appearance"].includes(section) &&
-      row.built_in !== true &&
-      row.status !== "archived"
+      section === "appearance" &&
+      row.status === "published" &&
+      !row.is_active
     )
       result.push({
-        label: ["roles", "templates"].includes(section) ? "Delete" : "Archive",
+        label: "Activate now",
+        disabled: mutate.isPending,
+        run: () =>
+          act(`${item.path}/${recordId}/activate`, "POST", {
+            version: row.version,
+          }),
+      });
+    if (
+      canDelete &&
+      [
+        "roles",
+        "templates",
+        "sponsors",
+        "appearance",
+        "users",
+        "directory",
+        "reports",
+        "terminals",
+      ].includes(section) &&
+      row.built_in !== true
+    ) {
+      const path =
+        section === "terminals"
+          ? `/admin/terminals/${row.terminal_id}?revision_id=${row.id}&version=${row.version}`
+          : `${item.path}/${recordId}?version=${row.version}`;
+      result.push({
+        label: "Delete",
         danger: true,
+        disabled: mutate.isPending,
         run: () => {
           mutate.reset();
-          setConfirmation({
-            row,
-            path: `${item.path}/${recordId}`,
-            method: "DELETE",
-          });
+          setConfirmation({ row, path, method: "DELETE" });
         },
       });
+    }
     return result;
   }
   return (
@@ -138,6 +165,30 @@ export function Management({
         <h1 className="text-3xl font-semibold tracking-tight">
           {tr(item.title)}
         </h1>
+        {section === "appearance" && (
+          <Button
+            variant="outline"
+            disabled={mutate.isPending || current.isPending || current.isError}
+            onClick={() => {
+              mutate.reset();
+              setConfirmation({
+                row: { label: tr("Default appearance") },
+                path: "/admin/appearance/reset",
+                method: "POST",
+                body: {
+                  active_id: current.data?.id ?? null,
+                  version: current.data?.version ?? null,
+                },
+                title: tr("Use default appearance?"),
+                description: tr(
+                  "Current and scheduled presets will become drafts. Saved presets stay available.",
+                ),
+              });
+            }}
+          >
+            {tr("Use default appearance")}
+          </Button>
+        )}
         {fields[section] && (
           <Button onClick={() => setDialog({ kind: "edit" })}>
             {section === "billing" ? <SlidersHorizontal /> : <Plus />}
@@ -178,15 +229,25 @@ export function Management({
               ))}
             </SelectField>
           )}
-          {(state.q || state.status) && (
+          {(state.q ||
+            state.status ||
+            state.mode ||
+            state.page > 1 ||
+            state.sort !== (defaultSort[section] ?? "-updated_at")) && (
             <Button
               variant="ghost"
               onClick={() => {
                 setText("");
-                change({ q: "", status: "" });
+                change({
+                  q: "",
+                  status: "",
+                  mode: "",
+                  page: 1,
+                  sort: defaultSort[section] ?? "-updated_at",
+                });
               }}
             >
-              {tr("Clear filters")}
+              {tr("Reset view")}
             </Button>
           )}
         </div>
@@ -297,7 +358,7 @@ export function Management({
               key={resourceId(dialog.row)}
               section={section}
               selected={dialog.row}
-              canArchive={canArchive}
+              canDelete={canDelete}
               onClose={() => setDialog(undefined)}
               onSelect={(row) => setDialog({ kind: "manage", row })}
             />
@@ -309,22 +370,26 @@ export function Management({
         onOpenChange={(open) => {
           if (!open) setConfirmation(undefined);
         }}
-        title={
-          section === "roles" || section === "templates"
-            ? tr("Delete this record?")
-            : tr("Archive this record?")
-        }
+        title={confirmation?.title ?? tr("Delete this record?")}
         description={
-          confirmation
-            ? `${resourceLabel(confirmation.row)} will be removed from active use. Referenced records and history are preserved where required.`
-            : ""
+          confirmation?.description ??
+          (confirmation
+            ? tr(
+                "Permanently delete {name}? Linked records will block deletion.",
+                { name: resourceLabel(confirmation.row) },
+              )
+            : "")
         }
         pending={mutate.isPending}
         error={mutate.error?.message}
         onConfirm={() => {
           if (confirmation)
             mutate.mutate(
-              { path: confirmation.path, method: confirmation.method },
+              {
+                path: confirmation.path,
+                method: confirmation.method,
+                body: confirmation.body,
+              },
               { onSuccess: () => setConfirmation(undefined) },
             );
         }}

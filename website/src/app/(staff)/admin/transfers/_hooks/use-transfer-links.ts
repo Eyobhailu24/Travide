@@ -22,9 +22,15 @@ type Details = {
   instructions: string;
 };
 type Write =
-  | { kind: "create"; from: string; to: string; details: Details }
+  | {
+      kind: "create";
+      from: string;
+      to: string;
+      details: Details;
+      requestKey: string;
+    }
   | { kind: "edit"; id: string; version: number; details: Details }
-  | { kind: "archive"; id: string };
+  | { kind: "delete"; id: string; version: number };
 
 export function useTransferLinks(filters: {
   page: number;
@@ -74,8 +80,11 @@ export function useWriteTransfer() {
   const base = "/api/staff/admin/transfer-links";
   return useMutation({
     mutationFn: async (operation: Write) => {
-      if (operation.kind === "archive") {
-        await request<void>(`${base}/${operation.id}`, { method: "DELETE" });
+      if (operation.kind === "delete") {
+        await request<void>(
+          `${base}/${operation.id}?version=${operation.version}`,
+          { method: "DELETE" },
+        );
       } else if (operation.kind === "edit") {
         await request<TransferLink>(`${base}/${operation.id}`, {
           method: "PATCH",
@@ -87,6 +96,7 @@ export function useWriteTransfer() {
       } else {
         await request<TransferLink>(base, {
           method: "POST",
+          headers: { "Idempotency-Key": operation.requestKey },
           body: JSON.stringify({
             ...operation.details,
             from_location_id: operation.from,
@@ -95,7 +105,12 @@ export function useWriteTransfer() {
         });
       }
     },
-    onSuccess: () =>
-      void query.invalidateQueries({ queryKey: ["transfer-links"] }),
+    onSuccess: async () => {
+      await Promise.all(
+        ["transfer-links", "management", "dashboard"].map((key) =>
+          query.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
+    },
   });
 }

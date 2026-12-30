@@ -1,8 +1,10 @@
 "use client";
+import { createRequestKey } from "@/api/request-key";
 import { useStrings } from "@/i18n/locale-provider";
 
 import { useState } from "react";
 
+import { useValidTablePage } from "../../_hooks/use-valid-table-page";
 import { useTableState } from "../../_hooks/use-table-state";
 import { TablePagination } from "../../_components/table-pagination";
 import { ConfirmAction } from "../../_components/confirm-action";
@@ -19,18 +21,24 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
 
-export function TransferManager() {
+export function TransferManager({ canDelete }: { canDelete: boolean }) {
   const { t: tr, locale: uiLocale } = useStrings();
 
   const { state, change } = useTableState("-updated_at");
   const [editing, setEditing] = useState<TransferLink>();
-  const [archiving, setArchiving] = useState<string>();
+  const [deleting, setDeleting] = useState<TransferLink>();
+  const [requestKey, setRequestKey] = useState(() => createRequestKey());
   const [from, setFrom] = useState<BoardingLocation | null>(null);
   const [to, setTo] = useState<BoardingLocation | null>(null);
   const [distance, setDistance] = useState("");
   const [seconds, setSeconds] = useState("");
   const [instructions, setInstructions] = useState("");
   const links = useTransferLinks(state);
+  useValidTablePage(
+    state.page,
+    links.isPlaceholderData ? undefined : links.data?.page,
+    change,
+  );
   const write = useWriteTransfer();
   const same = from && to && from.id === to.id;
   const ready =
@@ -46,6 +54,7 @@ export function TransferManager() {
 
   function reset(next?: TransferLink) {
     setEditing(next);
+    setRequestKey(createRequestKey());
     setFrom(next?.from_location ?? null);
     setTo(next?.to_location ?? null);
     setDistance(next ? String(next.distance_m) : "");
@@ -119,7 +128,13 @@ export function TransferManager() {
                   );
                 else if (from && to)
                   write.mutate(
-                    { kind: "create", from: from.id, to: to.id, details },
+                    {
+                      kind: "create",
+                      from: from.id,
+                      to: to.id,
+                      details,
+                      requestKey,
+                    },
                     { onSuccess: () => reset() },
                   );
               }}
@@ -230,6 +245,7 @@ export function TransferManager() {
                       type="button"
                       variant="outline"
                       size="sm"
+                      disabled={write.isPending || link.available === false}
                       onClick={() => {
                         write.reset();
                         reset(link);
@@ -241,12 +257,13 @@ export function TransferManager() {
                       type="button"
                       variant="ghost"
                       size="sm"
+                      disabled={!canDelete || write.isPending}
                       onClick={() => {
                         write.reset();
-                        setArchiving(link.id);
+                        setDeleting(link);
                       }}
                     >
-                      {tr("Archive")}
+                      {tr("Delete")}
                     </Button>
                   </div>
                 </li>
@@ -263,24 +280,28 @@ export function TransferManager() {
               />
             )}
             <ConfirmAction
-              open={Boolean(archiving)}
+              open={Boolean(deleting)}
               onOpenChange={(open) => {
-                if (!open) setArchiving(undefined);
+                if (!open) setDeleting(undefined);
               }}
-              title={tr("Archive walking link?")}
+              title={tr("Delete walking link?")}
               description={tr(
-                "This link will no longer be used in journey searches. Its history is preserved.",
+                "This deletion is permanent. Linked records will block deletion.",
               )}
               pending={write.isPending}
               error={write.error?.message}
               onConfirm={() => {
-                if (archiving)
+                if (deleting)
                   write.mutate(
-                    { kind: "archive", id: archiving },
+                    {
+                      kind: "delete",
+                      id: deleting.id,
+                      version: deleting.version,
+                    },
                     {
                       onSuccess: () => {
-                        setArchiving(undefined);
-                        if (editing?.id === archiving) reset();
+                        setDeleting(undefined);
+                        if (editing?.id === deleting.id) reset();
                       },
                     },
                   );

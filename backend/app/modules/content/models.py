@@ -1,3 +1,4 @@
+from sqlalchemy import Integer
 from datetime import datetime
 
 from app.core.database import Base, utc_now
@@ -7,6 +8,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 class SponsorAd(Base):
     __tablename__ = "sponsor_ads"
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    __mapper_args__ = {"version_id_col": version}
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     title: Mapped[str] = mapped_column(String(80))
     title_am: Mapped[str] = mapped_column(String(80))
@@ -26,6 +30,9 @@ class SponsorAd(Base):
 
 class AppearancePreset(Base):
     __tablename__ = "appearance_presets"
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    __mapper_args__ = {"version_id_col": version}
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     label: Mapped[str] = mapped_column(String(80))
     palette: Mapped[dict] = mapped_column(JSON)

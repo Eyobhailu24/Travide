@@ -7,6 +7,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 class NotificationEvent(Base):
     __tablename__ = "notification_events"
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    __mapper_args__ = {"version_id_col": version}
     __table_args__ = (Index("ix_notification_events_due", "status", "scheduled_at"),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     dedupe_key: Mapped[str] = mapped_column(String(160), unique=True)

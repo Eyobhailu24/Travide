@@ -29,8 +29,9 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { SelectField, SelectOption } from "./ui/select";
 import { usePlans, usePlanWrite, type Plan } from "../_hooks/use-billing";
+import { useValidTablePage } from "../../_hooks/use-valid-table-page";
 import { PlanEditor } from "./plan-editor";
-export function BillingManager() {
+export function BillingManager({ canDelete }: { canDelete: boolean }) {
   const { t, locale } = useStrings();
   const [tab, setTab] = useState<"plans" | "subscriptions">("plans");
   const { state, change, sort } = useTableState("-updated_at");
@@ -48,9 +49,7 @@ export function BillingManager() {
     ].includes(state.sort.replace(/^-/, ""))
       ? state.sort
       : "-updated_at",
-    status: ["draft", "published", "archived"].includes(state.status)
-      ? state.status
-      : "",
+    status: ["draft", "published"].includes(state.status) ? state.status : "",
   });
   const payments = useResourceTable(
     "billing",
@@ -82,23 +81,30 @@ export function BillingManager() {
   const [editor, setEditor] = useState<{ row?: Plan }>();
   const [command, setCommand] = useState<{
     row: Plan;
-    action: "publish" | "default" | "archive";
+    action: "publish" | "default" | "delete";
   }>();
   const [detail, setDetail] = useState<Row>();
   const pending = tab === "plans" ? plans.isFetching : payments.isFetching;
   const page = tab === "plans" ? plans.data : payments.data;
   const error = tab === "plans" ? plans.error : payments.error;
+  useValidTablePage(
+    state.page,
+    (tab === "plans" ? plans.isPlaceholderData : payments.isPlaceholderData)
+      ? undefined
+      : page?.page,
+    change,
+  );
   const run = () => {
     if (!command) return;
     const { row, action } = command;
     write.mutate(
       {
         path:
-          action === "archive"
+          action === "delete"
             ? `/${row.id}?version=${row.version}`
             : `/${row.id}/${action}`,
-        method: action === "archive" ? "DELETE" : "POST",
-        body: action === "archive" ? undefined : { version: row.version },
+        method: action === "delete" ? "DELETE" : "POST",
+        body: action === "delete" ? undefined : { version: row.version },
       },
       { onSuccess: () => setCommand(undefined) },
     );
@@ -153,7 +159,7 @@ export function BillingManager() {
         >
           <SelectOption value="">{t("All statuses")}</SelectOption>
           {(tab === "plans"
-            ? ["draft", "published", "archived"]
+            ? ["draft", "published"]
             : [
                 "pending",
                 "active",
@@ -261,7 +267,7 @@ export function BillingManager() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
-                          disabled={row.status === "archived"}
+                          disabled={write.isPending}
                           onSelect={() => setEditor({ row })}
                         >
                           {t("Edit plan")}
@@ -286,16 +292,16 @@ export function BillingManager() {
                             {t("Make default")}
                           </DropdownMenuItem>
                         )}
-                        {row.status !== "archived" && (
+                        {canDelete && (
                           <DropdownMenuItem
                             disabled={row.is_default}
                             className="text-destructive"
                             onSelect={() => {
                               write.reset();
-                              setCommand({ row, action: "archive" });
+                              setCommand({ row, action: "delete" });
                             }}
                           >
-                            {t("Archive")}
+                            {t("Delete")}
                           </DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
@@ -412,13 +418,17 @@ export function BillingManager() {
           if (!open) setCommand(undefined);
         }}
         title={t(
-          command?.action === "archive"
-            ? "Archive plan?"
+          command?.action === "delete"
+            ? "Delete plan?"
             : command?.action === "default"
               ? "Make this the default plan?"
               : "Publish plan?",
         )}
-        description={t("Existing payments and access dates remain unchanged.")}
+        description={t(
+          command?.action === "delete"
+            ? "Unused plans are permanently deleted. Payment history is protected."
+            : "Existing payments and access dates remain unchanged.",
+        )}
         pending={write.isPending}
         error={write.error?.message}
         onConfirm={run}

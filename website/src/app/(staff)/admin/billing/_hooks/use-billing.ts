@@ -13,7 +13,7 @@ export type Plan = {
   name_om: string | null;
   default_minor: number;
   currency: string;
-  status: "draft" | "published" | "archived";
+  status: "draft" | "published";
   is_default: boolean;
   chapa_enabled: boolean;
   web_enabled: boolean;
@@ -72,19 +72,24 @@ export function usePlanWrite() {
       path = "",
       method = "POST",
       body,
+      requestKey,
     }: {
       path?: string;
       method?: string;
       body?: unknown;
+      requestKey?: string;
     }) =>
       request<Plan>(`/api/staff/billing/admin/plans${path}`, {
         method,
+        headers: requestKey ? { "Idempotency-Key": requestKey } : undefined,
         body: body ? JSON.stringify(body) : undefined,
       }),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["billing-plans"] });
-      void client.invalidateQueries({ queryKey: ["management"] });
-      void client.invalidateQueries({ queryKey: ["public-plan"] });
+    onSuccess: async () => {
+      await Promise.all(
+        ["billing-plans", "management", "public-plan", "dashboard"].map((key) =>
+          client.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
     },
   });
 }
