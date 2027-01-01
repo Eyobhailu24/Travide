@@ -1,7 +1,7 @@
 import type { ExpoConfig } from "expo/config";
 
-const androidMapKey = process.env.GOOGLE_MAPS_ANDROID_KEY;
-const iosMapKey = process.env.GOOGLE_MAPS_IOS_KEY;
+const androidMapKey = process.env.GOOGLE_MAPS_ANDROID_KEY?.trim();
+const iosMapKey = process.env.GOOGLE_MAPS_IOS_KEY?.trim();
 
 export default {
   name: "Travide",

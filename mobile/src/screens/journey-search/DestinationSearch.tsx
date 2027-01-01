@@ -16,7 +16,8 @@ import { useSession } from "../../session/session-provider";
 import { useStrings } from "../../i18n/strings";
 import { usePalette } from "../../styles/theme";
 import { LocationPicker } from "./components/location-picker";
-import { mapAvailable, PinPicker } from "./components/journey-map";
+import { mapPickerAvailable } from "../../config/maps";
+import { PinPicker } from "./components/pin-picker";
 import { useJourneySearch } from "./hooks/use-journey-search";
 import { useRecentLocations } from "./hooks/use-recent-locations";
 
@@ -122,7 +123,9 @@ export function DestinationSearch({
                 gps
                 value={planner.origin}
                 onChange={(value) => planner.change("origin", value)}
-                onChoosePin={mapAvailable ? () => setPin("origin") : undefined}
+                onChoosePin={
+                  mapPickerAvailable ? () => setPin("origin") : undefined
+                }
               />
               <LocationPicker
                 token={session?.token ?? ""}
@@ -131,7 +134,7 @@ export function DestinationSearch({
                 autoFocus={transitionFinished && !initial}
                 onChange={(value) => planner.change("destination", value)}
                 onChoosePin={
-                  mapAvailable ? () => setPin("destination") : undefined
+                  mapPickerAvailable ? () => setPin("destination") : undefined
                 }
               />
             </View>

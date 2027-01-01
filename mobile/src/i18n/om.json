@@ -689,5 +689,14 @@
   "The image server returned an invalid response. Please try again.": "Sarvarri suuraa deebii sirrii hin taane kenne. Irra deebi’ii yaali.",
   "Image upload failed. The backend returned an internal error.": "Suuraa fe’uun hin milkoofne. Sarvarri duubaa dogoggora keessaa deebiseera.",
   "Travide returned an invalid response. Please try again.": "Travide deebii sirrii hin taane kenne. Irra deebiʼii yaali.",
-  "Complete contact verification before linking this sign-in method.": "Mala seensaa kana walqabsiisuu dura imeelii fi bilbila kee mirkaneessi."
+  "Complete contact verification before linking this sign-in method.": "Mala seensaa kana walqabsiisuu dura imeelii fi bilbila kee mirkaneessi.",
+  "This app build does not include Google Maps. Install an updated Travide build to use map pins.": "Gosti appii kun Google Maps hin qabu. Mallattoo kaartaa fayyadamuuf Travide haaromfame feʼi.",
+  "Google Maps is not configured in this build. Use location search or contact support.": "Google Maps gosa kana keessatti hin qindaaʼin. Barbaacha bakka fayyadami yookaan deeggarsa qunnami.",
+  "Google Maps is unavailable on this platform. Use location search instead.": "Google Maps waltajjii kana irratti hin jiru. Barbaacha bakka fayyadami.",
+  "The map could not load. Check your connection or Google Maps setup, then try again.": "Kaartaan feʼamuu hin dandeenye. Walqunnamtii yookaan qindaaʼina Google Maps ilaaliitii irra deebiʼii yaali.",
+  "Loading map…": "Kaartaa feʼaa jira…",
+  "Back to search": "Gara barbaachaatti deebiʼi",
+  "Open sponsor website": "Marsariitii ispoonsaraa bani",
+  "Current sponsor {index}": "Ispoosara ammaa {index}",
+  "Could not load sponsors. Tap to retry.": "Ispoosaroota feʼuun hin dandaʼamne. Irra deebiʼuuf tuqi."
 }

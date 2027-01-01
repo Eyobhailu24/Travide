@@ -7,6 +7,21 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 Color = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
 
 
+class PublicSponsor(BaseModel):
+    id: UUID
+    title: str
+    title_am: str
+    title_om: str | None
+    url: str | None
+    image: str | None
+
+
+class PublicSponsorPage(BaseModel):
+    items: list[PublicSponsor]
+    next_cursor: str | None
+    has_more: bool
+
+
 class Schedule(BaseModel):
     version: int | None = Field(default=None, ge=1)
 

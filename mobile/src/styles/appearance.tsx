@@ -3,20 +3,14 @@ import * as SecureStore from "expo-secure-store";
 import { AppState, useColorScheme } from "react-native";
 
 import { request } from "../api/client";
+import type { SponsorAd } from "../api/content";
 
 type HomeContent = {
   appearance: {
     palette: { light_primary: string; dark_primary: string };
     effect: "none" | "snow" | "leaves";
   } | null;
-  ads: {
-    id: string;
-    title: string;
-    title_am: string;
-    title_om?: string | null;
-    url: string | null;
-    image: string | null;
-  }[];
+  ads: SponsorAd[];
 };
 const Context = createContext<HomeContent>({ appearance: null, ads: [] });
 export type ThemeMode = "system" | "light" | "dark";

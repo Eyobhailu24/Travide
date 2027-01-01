@@ -394,5 +394,14 @@
   "The image server returned an invalid response. Please try again.": "የምስል አገልጋዩ ትክክል ያልሆነ ምላሽ መልሷል። እንደገና ይሞክሩ።",
   "Image upload failed. The backend returned an internal error.": "ምስል መስቀል አልተሳካም። የጀርባ አገልጋዩ ውስጣዊ ስህተት መልሷል።",
   "Travide returned an invalid response. Please try again.": "ትራቫይድ ልክ ያልሆነ ምላሽ መልሷል። እንደገና ይሞክሩ።",
-  "Complete contact verification before linking this sign-in method.": "ይህን የመግቢያ ዘዴ ከማገናኘትዎ በፊት ኢሜይልና ስልክዎን ያረጋግጡ።"
+  "Complete contact verification before linking this sign-in method.": "ይህን የመግቢያ ዘዴ ከማገናኘትዎ በፊት ኢሜይልና ስልክዎን ያረጋግጡ።",
+  "This app build does not include Google Maps. Install an updated Travide build to use map pins.": "ይህ የመተግበሪያ ስሪት Google Mapsን አያካትትም። በካርታ ላይ ምልክት ለማስቀመጥ የተዘመነ የTravide ስሪት ይጫኑ።",
+  "Google Maps is not configured in this build. Use location search or contact support.": "Google Maps በዚህ ስሪት አልተዋቀረም። ቦታ ፍለጋን ይጠቀሙ ወይም ድጋፍ ያግኙ።",
+  "Google Maps is unavailable on this platform. Use location search instead.": "Google Maps በዚህ መሣሪያ ላይ አይገኝም። ቦታ ፍለጋን ይጠቀሙ።",
+  "The map could not load. Check your connection or Google Maps setup, then try again.": "ካርታው ሊጫን አልቻለም። ግንኙነትዎን ወይም የGoogle Maps ውቅርን ያረጋግጡና እንደገና ይሞክሩ።",
+  "Loading map…": "ካርታ በመጫን ላይ…",
+  "Back to search": "ወደ ፍለጋ ተመለስ",
+  "Open sponsor website": "የስፖንሰሩን ድረ ገጽ ክፈት",
+  "Current sponsor {index}": "የአሁኑ ስፖንሰር {index}",
+  "Could not load sponsors. Tap to retry.": "ስፖንሰሮችን መጫን አልተቻለም። እንደገና ለመሞከር ይንኩ።"
 }

@@ -8,7 +8,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
-    "test:logic": "node --test tests/mobile-features.test.cjs tests/mobile-workflows.test.cjs",
+    "test:logic": "node --test tests/mobile-features.test.cjs tests/mobile-workflows.test.cjs tests/maps-sponsors.test.cjs",
     "check:bundles": "node scripts/check-bundles.cjs",
     "check:local-api": "node scripts/check-local-api.cjs"
   },

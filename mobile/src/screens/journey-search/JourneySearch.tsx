@@ -410,9 +410,7 @@ export function JourneySearch({
               <Ionicons name="arrow-forward" size={18} color={p.foreground} />
             </Pressable>
           )}
-          <View style={{ marginHorizontal: 22, marginTop: 22 }}>
-            <SponsorAds />
-          </View>
+          <SponsorAds />
         </Animated.View>
       </ScrollView>
     </SafeAreaView>

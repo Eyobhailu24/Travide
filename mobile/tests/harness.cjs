@@ -90,6 +90,7 @@ function hooks() {
     return slots[slot].value;
   };
   const react = {
+    memo: (component) => component,
     useState(initial) {
       const slot = index++;
       if (!slots[slot])

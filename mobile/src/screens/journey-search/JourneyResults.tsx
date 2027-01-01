@@ -16,6 +16,7 @@ import type { RootStack } from "../../navigation/route-types";
 import { usePalette } from "../../styles/theme";
 import { useStrings } from "../../i18n/strings";
 import { JourneyMap, mapAvailable } from "./components/journey-map";
+import { mapIssue, mapIssueMessage } from "../../config/maps";
 import { fareLabel, JourneyItinerary } from "./components/journey-itinerary";
 
 export function JourneyResults({
@@ -62,6 +63,18 @@ export function JourneyResults({
           >
             <Ionicons name="map-outline" size={42} color={p.muted} />
             <Text style={{ color: p.muted }}>{tr("Map unavailable")}</Text>
+            {mapIssue && (
+              <Text
+                style={{
+                  color: p.muted,
+                  textAlign: "center",
+                  paddingHorizontal: 26,
+                  lineHeight: 21,
+                }}
+              >
+                {tr(mapIssueMessage(mapIssue))}
+              </Text>
+            )}
           </View>
         )}
       </View>

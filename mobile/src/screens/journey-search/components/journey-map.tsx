@@ -1,8 +1,5 @@
-import Constants from "expo-constants";
 import { useEffect, useRef, useState } from "react";
-import { Modal, Platform, Pressable, Text, View } from "react-native";
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { Coordinate } from "../../../api/contracts";
 import type { Journey } from "../../../api/journeys";
@@ -12,20 +9,11 @@ import { useStrings } from "../../../i18n/strings";
 import { useSession } from "../../../session/session-provider";
 import { useWalkingShapes } from "../hooks/use-walking-shapes";
 
-const center = {
-  latitude: 9.031,
-  longitude: 38.74,
-  latitudeDelta: 0.12,
-  longitudeDelta: 0.12,
-};
+import { addisMapRegion, mapAvailable } from "../../../config/maps";
+export { mapAvailable } from "../../../config/maps";
+
 const lightColors = ["#171717", "#276ef1", "#8252b7", "#087c74"];
 const darkColors = ["#f5f5f5", "#5595ff", "#d2a8ff", "#69d6c8"];
-
-export const mapAvailable = Boolean(
-  Platform.OS === "android"
-    ? Constants.expoConfig?.extra?.androidMapConfigured
-    : Platform.OS === "ios" && Constants.expoConfig?.extra?.iosMapConfigured,
-);
 
 export function JourneyMap({
   journey,
@@ -72,7 +60,7 @@ export function JourneyMap({
       style={fullScreen ? { flex: 1 } : { height: 275 }}
       provider={PROVIDER_GOOGLE}
       userInterfaceStyle={dark ? "dark" : "light"}
-      initialRegion={center}
+      initialRegion={addisMapRegion}
     >
       {journey.legs.flatMap((leg, index) => {
         if (leg.kind !== "ride") return [];
@@ -108,74 +96,5 @@ export function JourneyMap({
         />
       ))}
     </MapView>
-  );
-}
-
-export function PinPicker({
-  close,
-  select,
-}: {
-  close: () => void;
-  select: (coordinates: Coordinate) => void;
-}) {
-  const { t: tr, locale: uiLocale } = useStrings();
-
-  const [pin, setPin] = useState<Coordinate>();
-  const palette = usePalette();
-  const { dark } = useThemePreference();
-  const am = useStrings().locale === "am";
-  return (
-    <Modal visible animationType="slide" onRequestClose={close}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }}>
-        <View
-          style={{
-            padding: 16,
-            flexDirection: "row",
-            justifyContent: "space-between",
-          }}
-        >
-          <Text
-            style={{
-              color: palette.foreground,
-              fontSize: 17,
-              fontWeight: "700",
-            }}
-          >
-            {tr("Tap to place a pin")}
-          </Text>
-          <Pressable accessibilityRole="button" onPress={close}>
-            <Text style={{ color: palette.primary }}>{tr("Cancel")}</Text>
-          </Pressable>
-        </View>
-        <MapView
-          provider={PROVIDER_GOOGLE}
-          userInterfaceStyle={dark ? "dark" : "light"}
-          initialRegion={center}
-          onPress={(event) => setPin(event.nativeEvent.coordinate)}
-          style={{ flex: 1 }}
-        >
-          {pin && <Marker coordinate={pin} />}
-        </MapView>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            if (pin) select(pin);
-          }}
-          disabled={!pin}
-          style={{
-            margin: 16,
-            padding: 14,
-            borderRadius: 10,
-            alignItems: "center",
-            opacity: pin ? 1 : 0.55,
-            backgroundColor: palette.primary,
-          }}
-        >
-          <Text style={{ color: palette.onPrimary, fontWeight: "700" }}>
-            {tr("Use this pin")}
-          </Text>
-        </Pressable>
-      </SafeAreaView>
-    </Modal>
   );
 }

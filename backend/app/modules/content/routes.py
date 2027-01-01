@@ -1,4 +1,5 @@
 from typing import Annotated
+from datetime import UTC
 from uuid import UUID
 
 from app.api.dependencies import Actor, Db, require_permission
@@ -11,8 +12,11 @@ from app.modules.content.schemas import (
     ThemeInput,
     ContentCommand,
     ResetAppearance,
+    PublicSponsorPage,
 )
-from app.modules.content.repository import active
+from app.modules.content.repository import active, public_sponsor_page
+from app.modules.content.public_views import sponsor_card
+from app.core.database import utc_now
 from app.modules.content.services import (
     save_content,
     publish_content,
@@ -42,32 +46,45 @@ def home_content(db: Db):
         "appearance": {"palette": appearance.palette, "effect": appearance.effect}
         if appearance
         else None,
-        "ads": [
-            {
-                "id": ad.id,
-                "title": ad.title,
-                "title_am": ad.title_am,
-                "title_om": ad.title_om,
-                "url": ad.destination_url,
-                "image": f"/api/v1/content/sponsor-ads/{ad.id}/photo"
-                if ad.photo_id
-                else None,
-            }
-            for ad in ads
-        ],
+        "ads": [sponsor_card(ad) for ad in ads],
+    }
+
+
+@router.get("/content/sponsor-ads", response_model=PublicSponsorPage)
+def public_ads(
+    db: Db,
+    limit: Annotated[int, Query(ge=1, le=12)] = 6,
+    cursor: PageCursor = None,
+):
+    rows, next_cursor, has_more = public_sponsor_page(db, limit, cursor)
+    return {
+        "items": [sponsor_card(row) for row in rows],
+        "next_cursor": next_cursor,
+        "has_more": has_more,
     }
 
 
 @router.get("/content/sponsor-ads/{ad_id}/photo", response_class=Response)
-def ad_photo(ad_id: UUID, db: Db):
+def ad_photo(ad_id: UUID, request: Request, db: Db):
     ad = db.scalar(active(SponsorAd).where(SponsorAd.id == str(ad_id)))
     photo = db.get(TerminalPhoto, ad.photo_id) if ad and ad.photo_id else None
     if not photo:
         raise Problem(404, "photo_not_found", "Photo not found.")
+    age = 60
+    if ad.ends_at:
+        end = ad.ends_at if ad.ends_at.tzinfo else ad.ends_at.replace(tzinfo=UTC)
+        age = min(age, max(0, int((end - utc_now()).total_seconds())))
+    headers = {
+        "X-Content-Type-Options": "nosniff",
+        "ETag": f'"sponsor-{ad.id}-{photo.id}"',
+        "Cache-Control": f"public, max-age={age}",
+    }
+    if request.headers.get("if-none-match") == headers["ETag"]:
+        return Response(status_code=304, headers=headers)
     return Response(
         read_photo(photo.storage_key),
         media_type="image/jpeg",
-        headers={"X-Content-Type-Options": "nosniff"},
+        headers=headers,
     )
 
 
